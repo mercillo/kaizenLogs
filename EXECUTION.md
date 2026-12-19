@@ -19,7 +19,7 @@ Tick the boxes as you go.
 ```
 branch per phase (e.g. phase-1-login) → commit after each step → push
   ├─ GitHub Actions: lint + test + build   (must pass)
-  └─ Vercel: preview deploy → unique URL    (run the manual checks here)
+  └─ Local: npm run dev                     (run the manual checks here)
 → open PR → review the diff → merge to main = checkpoint
   └─ Vercel: production deploy
 ```
@@ -27,7 +27,7 @@ branch per phase (e.g. phase-1-login) → commit after each step → push
 ### Checkpoint routine (end of every phase)
 
 - [ ] CI is green on the PR (lint, test, build)
-- [ ] Every manual check in the phase is ticked, on the **preview URL** as well as locally where it matters
+- [ ] Every manual check in the phase is ticked, locally before merging, then a quick check of the live site after
 - [ ] PR merged to `main`
 
 If a check fails, fix it on the branch. Don't merge a broken phase.
@@ -45,6 +45,7 @@ No paid plans for now. That means:
 - This is Next.js 16. Before writing code for a step, read the matching guide in `node_modules/next/dist/docs/` (see [AGENTS.md](AGENTS.md)).
 - The service-role (secret) key is used in **one** place only: deleting an account (6.1). Everything else runs as the signed-in user.
 - Never log entry content.
+- Style with Tailwind, **mobile-first**: unprefixed classes are the phone layout; `sm:` / `md:` / `lg:` add to it for bigger screens. Check every new page at phone width (~375px) first, then desktop.
 
 ---
 
@@ -76,17 +77,16 @@ No paid plans for now. That means:
   - [ ] Push a deliberately failing test on a branch → CI goes red → delete the branch
 
 ### 0.5 Vercel
-- Build: import the repo into Vercel (Hobby). Set env vars for **Production and Preview, both pointing at the dev Supabase project** for now. Turn on deployment protection for previews.
+- Build: import the repo into Vercel (Hobby). Set env vars pointing at the **dev** Supabase project for now. Only `main` deploys: *Settings → Build and Deployment → Ignored Build Step → Only build production*.
 - Validate:
   - [ ] Pushing `main` produces a production deploy that loads
-  - [ ] Pushing a branch produces a preview URL that loads
-  - [ ] A preview URL opened in a signed-out browser asks for Vercel login (protection works)
+  - [ ] Pushing a branch does **not** deploy (it may show as Canceled)
 
 ### 0.6 Google sign-in + redirect config
-- Build: Google Cloud OAuth client → Supabase *Auth → Providers → Google*. Supabase *URL configuration*: site URL `http://localhost:3000`; redirect allow-list for localhost (`/auth/callback`, `/auth/confirm`), the Vercel production URL and a wildcard for Vercel preview URLs.
+- Build: Google Cloud OAuth client → Supabase *Auth → Providers → Google*. Supabase *URL configuration*: site URL `http://localhost:3000`; redirect allow-list for localhost and the Vercel production URL.
 - Validate: tested in 1.1 (nothing to see yet).
 
-**✅ Checkpoint 0:** the app runs locally, CI is green and Vercel deploys `main` and branches. From here on, each phase is a branch + PR.
+**✅ Checkpoint 0:** the app runs locally, CI is green and Vercel deploys `main` only. From here on, each phase is a branch + PR.
 
 ---
 
@@ -284,10 +284,10 @@ The biggest phase, so it has the most pauses.
   - [ ] Read it as a stranger would: is every claim true of the code?
 
 ### 6.3 Production setup
-- Build: create the **prod** Supabase project (free, the second slot) and run 0001 + 0002. Enable Google sign-in and set prod URL config. Set up a free-tier email sender (e.g. Resend) as Supabase SMTP. Switch Vercel's **Production** env vars to prod (Preview stays on dev). Turn off deployment protection for production.
+- Build: create the **prod** Supabase project (free, the second slot) and run 0001 + 0002. Enable Google sign-in and set prod URL config. Set up a free-tier email sender (e.g. Resend) as Supabase SMTP. Switch Vercel's **Production** env vars to prod and redeploy. Local stays on dev.
 - Validate:
   - [ ] Two-factor login is on for GitHub, Vercel, Supabase and Google Cloud
-  - [ ] Vercel **Production** env vars point at prod; **Preview** still points at dev
+  - [ ] Vercel **Production** env vars point at prod; local `.env.local` still points at dev
   - [ ] The service-role key is a server-only env var (no `NEXT_PUBLIC_` prefix)
   - [ ] Supabase shows 2 active projects, still on the free plan
 

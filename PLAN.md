@@ -15,9 +15,9 @@ A small daily journal inspired by _Chop Wood, Carry Water_: gratitude, reflectio
 | App | Next.js 16 (App Router) + TypeScript | Pages and server code in one project, same as Finni |
 | Database + login | Supabase (Postgres + Auth) | Already familiar; Auth handles Google sign-in and sessions |
 | Validation | Zod | Same rules on the form and the server |
-| Styling | Tailwind | No component library to start with |
+| Styling | Tailwind, mobile-first | Design for phones first, then add larger-screen styles. No component library to start with |
 | Tests | Vitest | Fast unit tests for helpers and rules |
-| Hosting | Vercel | Deploys on every push |
+| Hosting | Vercel | Deploys on every push to `main` |
 
 **Environments:** two hosted Supabase projects, **dev** (local testing) and **prod** (Vercel). No Docker. That way, testing never touches real entries. (Finni shared one database between local and live, which this plan avoids.)
 
