@@ -1,0 +1,222 @@
+# KaizenLogs — Plan
+
+**Status:** plan settled (2026-12-18). Next: Milestone 0. Step-by-step build order with checks: [EXECUTION.md](EXECUTION.md).
+
+A small daily journal inspired by _Chop Wood, Carry Water_: gratitude, reflection and getting a little better each day.
+
+**Why a rebuild:** the first attempt (now `kaizenlogsOld`) planned 12 tables, versioned templates, presets, admin roles, an AI prompt, streak rules and Docker, across 9 milestones. It stalled at the database step. This version ships something small that works, then adds one feature at a time.
+
+---
+
+## Stack
+
+| Part | Choice | Why |
+|---|---|---|
+| App | Next.js 16 (App Router) + TypeScript | Pages and server code in one project, same as Finni |
+| Database + login | Supabase (Postgres + Auth) | Already familiar; Auth handles Google sign-in and sessions |
+| Validation | Zod | Same rules on the form and the server |
+| Styling | Tailwind | No component library to start with |
+| Tests | Vitest | Fast unit tests for helpers and rules |
+| Hosting | Vercel | Deploys on every push |
+
+**Environments:** two hosted Supabase projects, **dev** (local testing) and **prod** (Vercel). No Docker. That way, testing never touches real entries. (Finni shared one database between local and live, which this plan avoids.)
+
+---
+
+## Version 1 scope
+
+**In:** sign in (Google or email), write and edit any day's entry from the default modules, autosave, see past entries, end-to-end encryption, delete account, privacy page, sign out.
+**Out, for now:** choosing/reordering modules (the `user_settings` column exists, but no UI), user-made modules, streaks, goals, AI prompts, admin roles, export, dark mode.
+
+### Pages
+
+| Page | Who can see it | What it does |
+|---|---|---|
+| `/` | Everyone | Short intro + "Sign in" button. Signed-in users go to `/today` |
+| `/login` | Everyone | "Continue with Google", or email + password. Links to sign-up and "forgot password" |
+| `/signup` | Everyone | Email + password sign-up; sends a confirmation email |
+| `/forgot-password`, `/reset-password` | Everyone | Request a reset link; set a new password |
+| `/auth/callback` | (not a page) | Google sends you back here; it creates the session cookie |
+| `/auth/confirm` | (not a page) | Links in confirmation and reset emails land here |
+| `/unlock` | Signed in | Shown once per device: enter journal passphrase (or set one up on first use; shows the recovery key) |
+| `/today` | Signed in | Redirects to `/day/<today in your time zone>` |
+| `/day/[date]` | Signed in | One day's entry. Any past day or today is editable; future dates are refused. Autosaves |
+| `/history` | Signed in | Past entries, newest first; each opens `/day/[date]` |
+| `/settings` | Signed in | Time zone, sign out, **delete account** (type "delete" to confirm; removes every row via cascade) |
+| `/privacy` | Everyone | Privacy policy: what's encrypted, what the server can see, what happens if you lose your passphrase |
+
+### How login works
+
+```mermaid
+sequenceDiagram
+  participant U as You
+  participant App as Next.js app
+  participant G as Google
+  participant S as Supabase Auth
+  U->>App: Click "Continue with Google"
+  App->>S: Start Google sign-in
+  S->>G: Redirect to Google
+  G->>S: You approve
+  S->>App: /auth/callback?code=...
+  App->>S: Trade the code for a session
+  App->>U: Set session cookie, go to /today
+```
+
+After that, `proxy.ts` checks the cookie on every request. If there's no session, you go to `/login`.
+
+**Email + password** goes through Supabase Auth too: sign up → confirmation email → `/auth/confirm` → session. Prod needs a real email sender (e.g. Resend) set as Supabase's SMTP; the built-in one is rate-limited and for testing only.
+
+**The login password and the journal passphrase are separate.** Resetting a forgotten login password must not lock anyone out of their journal.
+
+### Modules (what you write each day)
+
+Each day is an **entry** made of **blocks**. Each block is one **module** (a section of the page). Modules are defined **in code**, not in the database, so adding one needs no migration.
+
+Default template (based on a paper daily journal):
+
+| Module | Shape | Notes |
+|---|---|---|
+| `priority` | up to 3 items, each `{ text, done }` | Checkbox per item |
+| `grateful` | up to 3 strings | |
+| `affirmation` | 1 string | |
+| `highlights` | up to 3 strings | Evening section |
+| `learned` | 1 string | Evening section |
+| `lesson` | 1 string | Free reflection; shown with a daily quote |
+
+```ts
+// lib/modules/registry.ts (sketch)
+const modules = {
+  priority:    { label: "Priority of the day", schema: z.array(z.object({ text: z.string(), done: z.boolean() })).max(3) },
+  grateful:    { label: "I am grateful for",   schema: z.array(z.string()).max(3) },
+  affirmation: { label: "Daily affirmation",   schema: z.string() },
+  // later: mood, habits, ...
+}
+```
+
+- New users get the full default template; they can switch modules off and reorder them.
+- **Quotes** are a static list in code, picked by date. Nothing stored. Use public-domain quotes and check attributions (the "responsive to change" quote is usually misattributed to Darwin).
+- Later, if users can create their own modules, add a `modules` table and point `entry_blocks.type` at it.
+
+### Data
+
+Supabase already has a users table (`auth.users`). The app adds:
+
+**`entries`**: one per user per day
+
+| Column | Meaning |
+|---|---|
+| `id` | Entry ID |
+| `user_id` | Whose entry (links to `auth.users`) |
+| `entry_date` | Which day; `unique (user_id, entry_date)` |
+| `created_at`, `updated_at` | When it was created and last edited |
+
+**`entry_blocks`**: one per module used that day
+
+| Column | Meaning |
+|---|---|
+| `id` | Block ID |
+| `entry_id` | Which entry (links to `entries`) |
+| `type` | Module key, e.g. `grateful`; `unique (entry_id, type)` |
+| `position` | Order on the page |
+| `ciphertext`, `iv` | The block's content, encrypted in the browser (see Privacy). Before Milestone 5 this is a plain `data jsonb` |
+
+**`user_settings`**
+
+| Column | Meaning |
+|---|---|
+| `user_id` | Whose settings |
+| `modules` | `text[]`: enabled modules, in order. Default = full template |
+| `time_zone` | IANA name, e.g. `America/Los_Angeles`. Detected from the browser at sign-up |
+
+**Time:** timestamps (`created_at`, `updated_at`) are stored in UTC. `entry_date` is a plain calendar date that is **never converted**: it's the day as the user lived it. "Today" = the current date in `user_settings.time_zone`.
+
+**`user_keys`**: see Privacy
+
+- **One entry per user per day:** saving again updates it.
+- **Row Level Security (RLS)** on every table: the database only returns your own rows. Unlike Finni, this works because queries run as the signed-in user, not with a secret key.
+
+### Privacy & encryption
+
+**Goal: the app owner cannot read what users write.** Encrypting on the server doesn't achieve that (the server holds the key), so journal content is **end-to-end encrypted** in the browser. This matches what dedicated journal apps do (Day One, Apple Journal, Standard Notes).
+
+1. On first use, the user sets a **journal passphrase** (separate from Google login, which gives us no secret to build a key from).
+2. The browser creates a random **journal key** and locks it with a key derived from the passphrase (Web Crypto: PBKDF2 → AES-GCM).
+3. Only the locked key is stored (`user_keys`). Each block is encrypted before it's sent.
+4. A **recovery key** is shown once at setup. It also unlocks the journal key.
+5. New device: enter passphrase once → the key is kept on that device (IndexedDB, as a non-extractable `CryptoKey`) → the journal opens without a lock screen from then on. Signing out deletes it from the device.
+
+**`user_keys`**: `user_id`, `kdf_salt`, `kdf_iterations`, `wrapped_key`, `wrapped_key_iv`, `recovery_wrapped_key`, `recovery_iv`
+
+**Readable by the server (on purpose):** dates, module types, block sizes. That's enough for streaks and reminders.
+**Not readable:** anything the user wrote.
+
+**Tradeoffs we accept:**
+- Lost passphrase **and** lost recovery key = journal gone. The UI must say this plainly.
+- Zod checks on content run in the browser; the server only checks sizes and formats.
+- No server-side search, stats or AI over the text. Those would have to run in the browser.
+- We serve the JS, so a hacked deploy could steal passphrases. Two-factor login on GitHub, Vercel and Supabase is required.
+
+**Also:** never log entry content or decrypted data, including in error messages.
+
+### How a save works
+
+**Autosave, one section at a time.** There's no save button.
+
+```
+type in a section → ~1s after typing stops (or on leaving the field / closing the tab)
+→ Zod check for that module (browser) → encrypt that block (browser)
+→ server action → check date + sizes → upsert that one block (as you, so RLS applies)
+→ section shows "Saved ✓"  (or "Couldn't save · retry")
+```
+
+- Each section shows its own status: *Saving…*, *Saved ✓* or *Couldn't save · retry*.
+- The server checks the date: it must be a real date, and not after today in the user's time zone.
+- Two tabs editing the same section: last save wins (fine for v1).
+
+---
+
+## Open decisions
+
+| # | Decision | Options | Recommendation |
+|---|---|---|---|
+| 1 | ~~What you write each day~~ | **Decided:** modular blocks with a default template (see Modules) | |
+| 2 | ~~Login method~~ | **Decided:** Google + email/password | |
+| 3 | ~~Must-haves for v1~~ | **Decided:** nothing beyond this plan; streaks, goals etc. come after v1 | |
+| 4 | ~~Time zone for "today"~~ | **Decided:** per user, detected from the browser; `entry_date` is never converted | |
+| 5 | ~~Editing past days~~ | **Decided:** any past day or today; no future days | |
+| 6 | ~~How long the journal stays unlocked~~ | **Decided:** passphrase once per device, then remembered until sign-out | |
+| 7 | ~~Saving~~ | **Decided:** autosave per section, with a status on each | |
+| 8 | ~~Deleting your account~~ | **Decided:** delete button in v1 (`/settings`); all rows cascade from `auth.users` | |
+| 9 | ~~Privacy policy page~~ | **Decided:** `/privacy` before prod; explains the encryption promise | |
+
+All decisions are answered. Milestone 0 can start.
+
+---
+
+## Milestones
+
+Each one ends with something you can run, plus a check that it works.
+
+| # | Milestone | What gets built | Done when | What you learn |
+|---|---|---|---|---|
+| 0 | **Setup** | Supabase dev project, Google OAuth redirect URLs, `.env.local` | Keys in place, app starts | Where keys go and why the secret key stays server-only |
+| 1 | **Login** | `/login`, callback, `proxy.ts`, sign out (copied from the old version); then sign-up, email confirmation, forgot/reset password | You can sign in and out locally with Google and with email | OAuth flow, session cookies, protecting routes, email auth flows |
+| 2 | **Database** | `entries`, `entry_blocks`, `user_settings` + RLS (walked through together before running) | A second account can't see your rows | Tables, unique constraints, RLS policies |
+| 3 | **Today page** | Module registry, form, Zod, server action, save + edit (plain `data jsonb`, dev only) | Entry saves and survives a refresh | Server actions, validation on both sides |
+| 4 | **History page** | List of past entries | Past days show, newest first | Querying + ordering, empty states |
+| 5 | **Encryption** | `user_keys`, passphrase setup, unlock, encrypt/decrypt blocks, recovery key | DB shows only ciphertext; entries open on a second browser with the passphrase | Web Crypto, key derivation, key wrapping |
+| 6 | **Deploy** | `/settings` (delete account), `/privacy`, GitHub repo, Vercel, prod Supabase project, email sender (SMTP) | Works on the live URL with Google and email sign-in; deleting a test account leaves no rows | Env vars per environment, OAuth redirect URLs for prod |
+| 7+ | **One feature at a time** | Streaks → goals → … | Each ships on its own | — |
+
+---
+
+## Already in the folder
+
+| File | State |
+|---|---|
+| Next.js scaffold, packages (Supabase, Zod, Vitest) | Done |
+| `lib/supabase/*`, `proxy.ts`, `lib/auth/*`, `lib/actions/auth.ts`, `app/auth/callback/route.ts` | Copied from the old version (Milestone 1), not yet tested here |
+| `lib/entries/*`, `lib/actions/entries.ts` | **Draft**, assumes free text. Rewrite for modules/blocks in Milestone 3 |
+| SQL migration | Not written (Milestone 2, after the walkthrough) |
+
+Nothing is committed yet, and there is no GitHub repo or Vercel project.
