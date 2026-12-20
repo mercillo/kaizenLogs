@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { DEFAULT_AFTER_LOGIN } from "@/lib/auth/next-path";
+import { DEFAULT_AFTER_LOGIN } from "@/features/auth/next-path";
 
 // Routes reachable without a session. Everything else requires sign-in.
 function isPublicPath(pathname: string) {

@@ -1,10 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireUser } from "@/lib/auth/user";
-import { todayISO } from "@/lib/entries/dates";
-import { saveEntry } from "@/lib/entries/queries";
-import { entrySchema } from "@/lib/entries/schema";
+import { requireUser } from "@/features/auth/user";
+import { todayISO } from "@/features/entries/dates";
+import { saveEntry } from "@/features/entries/queries";
+import { entrySchema } from "@/features/entries/schema";
 
 export type SaveState =
   | { status: "idle" }

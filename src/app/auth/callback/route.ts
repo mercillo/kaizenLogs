@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { safeNextPath } from "@/lib/auth/next-path";
+import { safeNextPath } from "@/features/auth/next-path";
 import { createClient } from "@/lib/supabase/server";
 
 // Google → Supabase → here with ?code=. Exchange it for a session cookie.

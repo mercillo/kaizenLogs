@@ -84,7 +84,7 @@ Default template (based on a paper daily journal):
 | `lesson` | 1 string | Free reflection; shown with a daily quote |
 
 ```ts
-// lib/modules/registry.ts (sketch)
+// src/features/entries/modules/registry.ts (sketch)
 const modules = {
   priority:    { label: "Priority of the day", schema: z.array(z.object({ text: z.string(), done: z.boolean() })).max(3) },
   grateful:    { label: "I am grateful for",   schema: z.array(z.string()).max(3) },
@@ -210,13 +210,27 @@ Each one ends with something you can run, plus a check that it works.
 
 ---
 
-## Already in the folder
+## Folder structure
 
-| File | State |
-|---|---|
-| Next.js scaffold, packages (Supabase, Zod, Vitest) | Done |
-| `lib/supabase/*`, `proxy.ts`, `lib/auth/*`, `lib/actions/auth.ts`, `app/auth/callback/route.ts` | Copied from the old version (Milestone 1), not yet tested here |
-| `lib/entries/*`, `lib/actions/entries.ts` | **Draft**, assumes free text. Rewrite for modules/blocks in Milestone 3 |
-| SQL migration | Not written (Milestone 2, after the walkthrough) |
+Organized **by feature**: everything about one part of the app lives together.
 
-Nothing is committed yet, and there is no GitHub repo or Vercel project.
+```
+src/
+  app/                 Routes only. Pages stay thin and use code from features/
+    (auth)/            Signed-out pages: /login, /signup, ...
+    (app)/             Signed-in pages: /today, /history, ...
+    auth/callback/     Where Google sends people back
+  features/
+    auth/              Sign-in, sign-out, session checks
+      components/      UI used only by this feature
+    entries/           Journal entries (draft; rewritten for modules in Milestone 3)
+  lib/supabase/        Shared Supabase client
+  proxy.ts             Runs before each page: refreshes the session, guards routes
+supabase/migrations/   Every database change, as SQL
+```
+
+Rules:
+- Folders in `(parentheses)` group pages without changing the URL.
+- `features/` never imports from `app/`. `lib/` never imports from `features/` or `app/`.
+- Tests sit next to the file they test (`dates.ts`, `dates.test.ts`).
+- Add a folder when there's a file to put in it, not before. Shared UI goes in `src/components/` once two features need it.

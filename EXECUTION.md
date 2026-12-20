@@ -93,8 +93,8 @@ No paid plans for now. That means:
 ## Phase 1 — Login
 
 ### 1.1 Google login + route protection
-- Build: review the code copied from the old version (`proxy.ts`, `lib/supabase/*`, `lib/auth/*`, `app/auth/callback`), then add `/login` and sign out.
-- Test: `lib/auth/next-path.test.ts` (blocks redirects to other sites).
+- Build: review the code copied from the old version (`src/proxy.ts`, `src/lib/supabase/*`, `src/features/auth/*`, `src/app/auth/callback`), then add `/login` and sign out.
+- Test: `src/features/auth/next-path.test.ts` (blocks redirects to other sites).
 - Validate:
   - [ ] Signed out, visiting `/today` sends you to `/login`
   - [ ] "Continue with Google" signs you in and lands on `/today`
@@ -156,14 +156,14 @@ No paid plans for now. That means:
 ## Phase 3 — Day page (plain text, dev only)
 
 ### 3.1 Module registry
-- Build: `lib/modules/registry.ts`, with the six default modules, their labels, shapes, Zod schemas and length limits. This replaces the draft `lib/entries/schema.ts`.
+- Build: `src/features/entries/modules/registry.ts`, with the six default modules, their labels, shapes, Zod schemas and length limits. This replaces the draft `src/features/entries/schema.ts`.
 - Test (`registry.test.ts`):
   - [ ] Each module accepts valid data
   - [ ] It rejects a 4th item, text over the length limit, wrong types and unknown module types
   - [ ] Priority items require `done` to be a boolean
 
 ### 3.2 Dates + time zone
-- Build: update `lib/entries/dates.ts` to use the user's time zone instead of a fixed one: `todayIn(tz)` and `isEditableDate(date, tz)`. On first sign-in, save the browser's time zone to `user_settings`.
+- Build: update `src/features/entries/dates.ts` to use the user's time zone instead of a fixed one: `todayIn(tz)` and `isEditableDate(date, tz)`. On first sign-in, save the browser's time zone to `user_settings`.
 - Test (`dates.test.ts`):
   - [ ] 11:30 pm in Los Angeles is still "today" there, even though it's tomorrow in UTC
   - [ ] Daylight-saving days work
@@ -218,7 +218,7 @@ No paid plans for now. That means:
 The biggest phase, so it has the most pauses.
 
 ### 5.1 Crypto library (no UI)
-- Build: `lib/crypto/*` with Web Crypto: create a journal key, derive a key from a passphrase (PBKDF2 with a high iteration count), wrap and unwrap the journal key, encrypt and decrypt a block (AES-GCM, a fresh IV each time), and generate and format a recovery key.
+- Build: `src/features/encryption/*` with Web Crypto: create a journal key, derive a key from a passphrase (PBKDF2 with a high iteration count), wrap and unwrap the journal key, encrypt and decrypt a block (AES-GCM, a fresh IV each time), and generate and format a recovery key.
 - Test (`crypto.test.ts`, Node has Web Crypto built in):
   - [ ] Encrypt → decrypt returns the original data
   - [ ] The wrong passphrase fails to unwrap
