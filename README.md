@@ -2,7 +2,7 @@
 
 A small daily journal for gratitude and reflection, designed for phones first.
 
-**Status:** in progress. Sign-in with Google works; email sign-up and the journal come next. See the [plan](docs/PLAN.md) and [build steps](docs/EXECUTION.md).
+**Status:** in progress. Sign-in with Google and with email works; password reset and the journal come next. See the [plan](docs/PLAN.md) and [build steps](docs/EXECUTION.md).
 
 **Live site:** https://kaizen-logs.vercel.app
 

@@ -104,6 +104,7 @@ No paid plans for now. That means:
 
 ### 1.2 Email sign-up + confirmation
 - Build: `/signup`, `/auth/confirm`, email + password on `/login`.
+- Dashboard: *Authentication → Emails → Confirm signup*: link to `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`, so the link is verified by our server.
 - Note: Supabase's built-in email allows only a few messages an hour. That's fine for dev.
 - Validate:
   - [ ] Sign up → confirmation email arrives → link signs you in

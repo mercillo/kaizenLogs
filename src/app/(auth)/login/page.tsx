@@ -1,9 +1,18 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
+import { Alert } from "@/components/ui/alert";
 import { signInWithGoogle } from "@/features/auth/actions";
+import { EmailSignInForm } from "@/features/auth/components/email-sign-in-form";
 import { GoogleButton } from "@/features/auth/components/google-button";
 
 export const metadata: Metadata = { title: "Sign in" };
+
+const errorMessages: Record<string, string> = {
+  confirm:
+    "That link is invalid or has expired. Try signing in, or sign up again.",
+};
+const DEFAULT_ERROR = "Sign-in didn't finish. Please try again.";
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
@@ -14,33 +23,53 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       </header>
 
       {/* The URL is only known at request time, so this part streams in. */}
-      <Suspense fallback={<div className="h-12" />}>
-        <SignInForm searchParams={searchParams} />
+      <Suspense fallback={<div className="h-80" />}>
+        <SignInOptions searchParams={searchParams} />
       </Suspense>
+
+      <p className="text-center text-sm text-foreground/70">
+        New here?{" "}
+        <Link
+          href="/signup"
+          className="font-medium text-foreground underline underline-offset-4"
+        >
+          Create an account
+        </Link>
+      </p>
     </main>
   );
 }
 
-async function SignInForm({
+async function SignInOptions({
   searchParams,
 }: Pick<PageProps<"/login">, "searchParams">) {
   const { next, error } = await searchParams;
+  // Checked by safeNextPath on the server before it's used.
+  const nextPath = typeof next === "string" ? next : undefined;
+  const errorMessage =
+    typeof error === "string"
+      ? (errorMessages[error] ?? DEFAULT_ERROR)
+      : undefined;
 
   return (
-    <form action={signInWithGoogle} className="flex flex-col gap-4">
-      {error && (
-        <p
-          role="alert"
-          className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm"
-        >
-          Sign-in didn&apos;t finish. Please try again.
-        </p>
-      )}
-      {/* Checked by safeNextPath on the server before it's used. */}
-      {typeof next === "string" && (
-        <input type="hidden" name="next" value={next} />
-      )}
-      <GoogleButton />
-    </form>
+    <div className="flex flex-col gap-6">
+      {errorMessage && <Alert tone="error">{errorMessage}</Alert>}
+
+      <form action={signInWithGoogle}>
+        {nextPath && <input type="hidden" name="next" value={nextPath} />}
+        <GoogleButton />
+      </form>
+
+      <div
+        className="flex items-center gap-3 text-sm text-foreground/60"
+        aria-hidden="true"
+      >
+        <span className="h-px flex-1 bg-foreground/15" />
+        or
+        <span className="h-px flex-1 bg-foreground/15" />
+      </div>
+
+      <EmailSignInForm next={nextPath} />
+    </div>
   );
 }

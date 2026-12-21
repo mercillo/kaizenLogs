@@ -3,11 +3,12 @@ import { NextResponse, type NextRequest } from "next/server";
 import { cookieOptions } from "@/lib/supabase/cookie-options";
 import { DEFAULT_AFTER_LOGIN } from "@/features/auth/next-path";
 
+// Pages for signed-out visitors. Signed-in visitors are sent to the app.
+const SIGNED_OUT_PAGES = new Set(["/", "/login", "/signup"]);
+
 // Routes reachable without a session. Everything else requires sign-in.
 function isPublicPath(pathname: string) {
-  return (
-    pathname === "/" || pathname === "/login" || pathname.startsWith("/auth/")
-  );
+  return SIGNED_OUT_PAGES.has(pathname) || pathname.startsWith("/auth/");
 }
 
 // Refreshes the Supabase session on every request and writes the updated
@@ -54,7 +55,7 @@ export async function updateSession(request: NextRequest) {
     return redirectWithCookies(url, response);
   }
 
-  if (signedIn && (pathname === "/" || pathname === "/login")) {
+  if (signedIn && SIGNED_OUT_PAGES.has(pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = DEFAULT_AFTER_LOGIN;
     url.search = "";
