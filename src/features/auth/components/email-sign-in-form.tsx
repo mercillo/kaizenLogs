@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -31,14 +32,22 @@ export function EmailSignInForm({ next }: { next?: string }) {
         defaultValue={state.status === "error" ? state.email : undefined}
         error={errors?.email}
       />
-      <Input
-        name="password"
-        type="password"
-        label="Password"
-        autoComplete="current-password"
-        required
-        error={errors?.password}
-      />
+      <div className="flex flex-col gap-2">
+        <Input
+          name="password"
+          type="password"
+          label="Password"
+          autoComplete="current-password"
+          required
+          error={errors?.password}
+        />
+        <Link
+          href="/forgot-password"
+          className="self-end text-sm text-foreground/70 underline underline-offset-4"
+        >
+          Forgot password?
+        </Link>
+      </div>
       <Button type="submit" disabled={pending} className="w-full">
         {pending ? "Signing in…" : "Sign in"}
       </Button>

@@ -14,6 +14,10 @@ describe("authErrorMessage", () => {
     );
   });
 
+  test("explains reusing the current password", () => {
+    expect(authErrorMessage("same_password")).toMatch(/different/);
+  });
+
   test.each([undefined, "", "something_new"])("falls back for %j", (code) => {
     expect(authErrorMessage(code)).toBe(GENERIC_AUTH_ERROR);
   });

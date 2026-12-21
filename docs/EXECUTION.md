@@ -110,10 +110,12 @@ No paid plans for now. That means:
   - [ ] Sign up → confirmation email arrives → link signs you in
   - [ ] Signing in before confirming shows a clear message
   - [ ] A wrong password says "Invalid email or password", without revealing whether the email exists
-  - [ ] Signing up and then using Google with the **same email**: note what Supabase does (links the accounts or creates two) and decide if that's OK
+  - [x] Signing up and then using Google with the **same email**: note what Supabase does (links the accounts or creates two) and decide if that's OK
+    - **Result (2026-12-21):** one user. Sign-up for an email that already has a Google account sends nothing and adds no password, and still says "check your email". **Decided:** keep it. To add a password to a Google account, use "Forgot password?" (1.3).
 
 ### 1.3 Forgot / reset password
-- Build: `/forgot-password`, `/reset-password`.
+- Build: `/forgot-password`, `/reset-password`. Saving a new password signs out other devices.
+- Dashboard: *Authentication → Emails → Reset password*: link to `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`.
 - Validate:
   - [ ] Reset email arrives, the link opens the reset page, and the new password works
   - [ ] The old password no longer works

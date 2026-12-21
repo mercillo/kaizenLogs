@@ -10,6 +10,7 @@ const messages: Record<string, string> = {
     "Too many attempts. Please wait a few minutes and try again.",
   weak_password: "Choose a stronger password.",
   signup_disabled: "Sign-up is turned off right now.",
+  same_password: "Choose a password different from your current one.",
 };
 
 export const GENERIC_AUTH_ERROR = "Something went wrong. Please try again.";
