@@ -12,14 +12,14 @@ A small daily journal inspired by _Chop Wood, Carry Water_: gratitude, reflectio
 
 | Part | Choice | Why |
 |---|---|---|
-| App | Next.js 16 (App Router) + TypeScript | Pages and server code in one project, same as Finni |
+| App | Next.js 16 (App Router) + TypeScript | Pages and server code in one project |
 | Database + login | Supabase (Postgres + Auth) | Already familiar; Auth handles Google sign-in and sessions |
 | Validation | Zod | Same rules on the form and the server |
 | Styling | Tailwind, mobile-first | Design for phones first, then add larger-screen styles. No component library to start with |
 | Tests | Vitest | Fast unit tests for helpers and rules |
 | Hosting | Vercel | Deploys on every push to `main` |
 
-**Environments:** two hosted Supabase projects, **dev** (local testing) and **prod** (Vercel). No Docker. That way, testing never touches real entries. (Finni shared one database between local and live, which this plan avoids.)
+**Environments:** two hosted Supabase projects, **dev** (local testing) and **prod** (Vercel). No Docker. That way, testing never touches real entries.
 
 ---
 
@@ -133,7 +133,7 @@ Supabase already has a users table (`auth.users`). The app adds:
 **`user_keys`**: see Privacy
 
 - **One entry per user per day:** saving again updates it.
-- **Row Level Security (RLS)** on every table: the database only returns your own rows. Unlike Finni, this works because queries run as the signed-in user, not with a secret key.
+- **Row Level Security (RLS)** on every table: the database only returns your own rows. This works because queries run as the signed-in user, not with a secret key.
 
 ### Privacy & encryption
 
@@ -224,13 +224,15 @@ src/
     auth/              Sign-in, sign-out, session checks
       components/      UI used only by this feature
     entries/           Journal entries (draft; rewritten for modules in Milestone 3)
+  components/ui/       Shared UI used by more than one feature (Button, ...)
   lib/supabase/        Shared Supabase client
   proxy.ts             Runs before each page: refreshes the session, guards routes
 supabase/migrations/   Every database change, as SQL
+docs/                  This plan and the build steps
 ```
 
 Rules:
 - Folders in `(parentheses)` group pages without changing the URL.
 - `features/` never imports from `app/`. `lib/` never imports from `features/` or `app/`.
 - Tests sit next to the file they test (`dates.ts`, `dates.test.ts`).
-- Add a folder when there's a file to put in it, not before. Shared UI goes in `src/components/` once two features need it.
+- Add a folder when there's a file to put in it, not before. Shared UI goes in `src/components/ui/` once two places need it.

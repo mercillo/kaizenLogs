@@ -1,13 +1,12 @@
+import { Button } from "@/components/ui/button";
+
 // Submits the sign-in form it sits in.
 export function GoogleButton() {
   return (
-    <button
-      type="submit"
-      className="flex h-12 w-full cursor-pointer items-center justify-center gap-3 rounded-lg border border-foreground/20 px-4 font-medium transition-colors hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-offset-2"
-    >
+    <Button type="submit" variant="secondary" className="w-full">
       <GoogleLogo />
       Continue with Google
-    </button>
+    </Button>
   );
 }
 

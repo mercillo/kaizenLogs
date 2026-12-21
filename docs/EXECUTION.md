@@ -42,7 +42,7 @@ No paid plans for now. That means:
 
 ### Rules while building
 
-- This is Next.js 16. Before writing code for a step, read the matching guide in `node_modules/next/dist/docs/` (see [AGENTS.md](AGENTS.md)).
+- This is Next.js 16. Before writing code for a step, read the matching guide in `node_modules/next/dist/docs/` (see [AGENTS.md](../AGENTS.md)).
 - The service-role (secret) key is used in **one** place only: deleting an account (6.1). Everything else runs as the signed-in user.
 - Never log entry content.
 - Style with Tailwind, **mobile-first**: unprefixed classes are the phone layout; `sm:` / `md:` / `lg:` add to it for bigger screens. Check every new page at phone width (~375px) first, then desktop.
@@ -52,7 +52,7 @@ No paid plans for now. That means:
 ## Phase 0 — Setup + pipeline
 
 ### 0.1 Free up a Supabase slot
-- Do: in the Supabase dashboard, list your projects. Pause or delete the old KaizenLogs project (this rebuild replaces it). If Finni's isn't in use, pause it too.
+- Do: in the Supabase dashboard, list your projects. Pause or delete the old KaizenLogs project (this rebuild replaces it). Pause any other project you don't use.
 - Validate:
   - [ ] At most **1** other active project, so dev fits now and prod fits at Phase 6
   - [ ] If deleting the old project: export anything you want to keep first

@@ -2,7 +2,7 @@
 
 A small daily journal for gratitude and reflection, designed for phones first.
 
-**Status:** in progress. Sign-in with Google is being built now; journaling comes next. See the [plan](PLAN.md) and [build steps](EXECUTION.md).
+**Status:** in progress. Sign-in with Google works; email sign-up and the journal come next. See the [plan](docs/PLAN.md) and [build steps](docs/EXECUTION.md).
 
 **Live site:** https://kaizen-logs.vercel.app
 
@@ -24,8 +24,10 @@ src/
   features/
     auth/         Sign-in, sign-out, session checks
     entries/      Journal entries
+  components/ui/  Shared UI, such as Button
   lib/supabase/   Shared Supabase client
   proxy.ts        Refreshes the session and guards routes
+docs/             Plan and step-by-step build order
 ```
 
 ## Run it locally
