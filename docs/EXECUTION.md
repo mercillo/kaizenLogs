@@ -130,27 +130,28 @@ No paid plans for now. That means:
 ### 2.1 Write the migration (no running yet)
 - Build: `supabase/migrations/0001_init.sql` containing:
   - `entries` with `unique (user_id, entry_date)`
-  - `entry_blocks` with plain `data jsonb` for now, and `unique (entry_id, type)`
+  - `entry_blocks` with `user_id` (kept matching its entry by a foreign key on `(entry_id, user_id)`), plain `data jsonb` for now, and `unique (entry_id, type)`
   - `user_settings` (`modules`, `time_zone`)
   - `on delete cascade` from `auth.users` → `entries` → `entry_blocks`, and `auth.users` → `user_settings`
   - an `updated_at` trigger
   - RLS **enabled on every table**, with select/insert/update/delete policies that use `auth.uid()`
+  - grants to `authenticated` only (this project doesn't expose new tables automatically)
 - **Pause:** walk through the SQL line by line before running it.
 
 ### 2.2 Run it on dev
 - Build: run the migration in the Supabase SQL editor (dev project only).
 - Validate:
-  - [ ] All three tables appear in the Table Editor
-  - [ ] Each table shows "RLS enabled"
+  - [x] All three tables appear in the Table Editor
+  - [x] Each table shows "RLS enabled"
 
 ### 2.3 Prove RLS works
-- Build: `scripts/rls-check.ts`. It signs in as A and as B with the publishable key and tries to cross the line.
+- Build: `scripts/rls-check.mts` (`npm run rls-check`). Test accounts A and B are created in the dashboard (*Add user*, auto-confirm). It signs in as A and as B with the publishable key and tries to cross the line.
 - Validate (the script prints pass/fail for each):
-  - [ ] A can create and read their own entry and block
-  - [ ] B reading A's rows gets **nothing**
-  - [ ] B updating or deleting A's rows changes **nothing**
-  - [ ] B inserting a row with A's `user_id` is **rejected**
-  - [ ] A second entry for the same user and date is rejected by the unique constraint
+  - [x] A can create and read their own entry and block
+  - [x] B reading A's rows gets **nothing**
+  - [x] B updating or deleting A's rows changes **nothing**
+  - [x] B inserting a row with A's `user_id` is **rejected**
+  - [x] A second entry for the same user and date is rejected by the unique constraint
 
 **✅ Checkpoint 2:** the data model is live, and you've seen RLS block another user. Commit.
 
@@ -235,7 +236,7 @@ The biggest phase, so it has the most pauses.
 - **Pause:** review the SQL, then run it on dev.
 - Validate:
   - [ ] `user_keys` has RLS enabled
-  - [ ] Re-run `scripts/rls-check.ts` (updated for `user_keys`): all checks pass
+  - [ ] Re-run `npm run rls-check` (updated for `user_keys`): all checks pass
 
 ### 5.3 First-time setup
 - Build: `/unlock` in setup mode. Choose a passphrase (typed twice, with a minimum length), then show the recovery key with a "copy" button. The user must confirm "I saved it" to continue. Store the wrapped key, and keep the journal key in IndexedDB as non-extractable.

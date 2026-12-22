@@ -116,8 +116,8 @@ Supabase already has a users table (`auth.users`). The app adds:
 |---|---|
 | `id` | Block ID |
 | `entry_id` | Which entry (links to `entries`) |
-| `type` | Module key, e.g. `grateful`; `unique (entry_id, type)` |
-| `position` | Order on the page |
+| `user_id` | Whose block. Copied from the entry so RLS is a simple `user_id = auth.uid()`; a foreign key on `(entry_id, user_id)` keeps it matching the entry |
+| `type` | Module key, e.g. `grateful`; `unique (entry_id, type)`. Page order comes from `user_settings.modules` |
 | `ciphertext`, `iv` | The block's content, encrypted in the browser (see Privacy). Before Milestone 5 this is a plain `data jsonb` |
 
 **`user_settings`**
