@@ -183,7 +183,7 @@ No paid plans for now. That means:
   - [x] Saving the same block twice updates it; it doesn't create a duplicate (check the Table Editor)
 
 ### 3.4 `/day/[date]` + `/today`
-- Build: the page renders the enabled modules in order and fills in saved blocks. `/today` redirects to today's date.
+- Build: the page renders the enabled modules in order and fills in saved blocks, with a Save button per section until 3.5 adds autosave. Previous/next day links. `/today` redirects to today's date. A header on signed-in pages with sign out.
 - Validate:
   - [ ] `/today` lands on the right date for your time zone
   - [ ] All six sections show, in the order from `user_settings.modules`
@@ -198,6 +198,27 @@ No paid plans for now. That means:
   - [ ] Type, then close the tab right away and reopen it: the text was saved
   - [ ] Editing a day from last week works
   - [ ] Typing fast doesn't send a request on every keystroke (check the Network tab)
+
+### 3.6 Reflection prompts
+- Build: `src/features/entries/prompts.ts`, a list of reflection prompts we write ourselves (start with ~60), picked by date and the same for everyone. The `lesson` module becomes "Reflection", stored as `{ prompt, text }`. A "Different prompt" button. Existing plain-text `lesson` blocks are read as `{ prompt: null, text }`.
+- Test: the same date always gives the same prompt; neighbouring days differ; every prompt is non-empty and unique; a saved prompt still shows after the list changes.
+- Validate:
+  - [ ] The prompt shows above the box, and stays the same after a refresh
+  - [ ] "Different prompt" changes it, and the new one is what's saved with your answer
+
+### 3.7 Quote of the day
+- Build: `src/features/entries/quotes.ts`, a short list of public-domain quotes with **checked** attributions, picked by date. Shown at the top of the day page. Nothing stored.
+- Test: same date → same quote; every quote has text and an author.
+- Validate:
+  - [ ] Each quote's attribution has been checked against a reliable source (no "Darwin said…" myths)
+
+### 3.8 How are you feeling?
+- Build: `supabase/migrations/0002_moods.sql`: `daily_moods` (`user_id`, `mood_date`, `mood`, `shared` default false, timestamps), one per user per day, RLS so only you can read and write yours. A mood picker at the top of the day page that saves on tap. Decide the mood list (PLAN decision 12). No sharing yet; that's Phase 6.
+- **Pause:** walk through the SQL before running it.
+- Test: the mood list is validated on the server, like modules.
+- Validate:
+  - [ ] Tapping a mood saves it; tapping another changes it; refresh keeps it
+  - [ ] `npm run rls-check` (extended): B can't read or change A's mood
 
 **✅ Checkpoint 3:** you can write a full day's journal and it survives refreshes. Use it for real for a day or two before moving on. Commit.
 
@@ -232,7 +253,7 @@ The biggest phase, so it has the most pauses.
 - **Pause:** review this code carefully. It's the core of the privacy promise.
 
 ### 5.2 Migration: keys + ciphertext
-- Build: `0002_encryption.sql` adds `user_keys` with RLS, and replaces `entry_blocks.data` with `ciphertext` + `iv`. Dev data is thrown away (it's test data).
+- Build: `0003_encryption.sql` adds `user_keys` with RLS, and replaces `entry_blocks.data` with `ciphertext` + `iv`. Dev data is thrown away (it's test data).
 - **Pause:** review the SQL, then run it on dev.
 - Validate:
   - [ ] `user_keys` has RLS enabled
@@ -277,7 +298,7 @@ The biggest phase, so it has the most pauses.
 See *Connections & mood* in [PLAN.md](PLAN.md). Only mood is ever shared, never journal content.
 
 ### 6.1 Profiles + usernames
-- Build: `supabase/migrations/0003_social.sql`, part 1: `profiles` with RLS, and a `find_profile(username)` function that returns one exact match only. Pick a username and display name on the first visit to `/people`.
+- Build: `supabase/migrations/0004_social.sql`, part 1: `profiles` with RLS, and a `find_profile(username)` function that returns one exact match only. Pick a username and display name on the first visit to `/people`.
 - **Pause:** walk through the SQL before running it.
 - Test: username rules (lowercase, 3–20, `a–z 0–9 _`, reserved names like `admin` rejected).
 - Validate:
@@ -293,7 +314,7 @@ See *Connections & mood* in [PLAN.md](PLAN.md). Only mood is ever shared, never 
   - [ ] Removing a connection works from either side and isn't announced
 
 ### 6.3 Mood + sharing choice
-- Build: `daily_moods`, plus `user_settings.mood_sharing` (`ask` / `always`). A mood picker on `/day/[date]`. With *ask*, it asks "Share with your connections?" after you pick; with *always*, it shares and shows "Shared · unshare". Decide the mood list (PLAN decision 12).
+- Build: sharing for the `daily_moods` table from 3.8: a read policy for accepted connections when `shared` is true, plus `user_settings.mood_sharing` (`ask` / `always`). The mood picker gets the share choice. With *ask*, it asks "Share with your connections?" after you pick; with *always*, it shares and shows "Shared · unshare". 
 - Validate:
   - [ ] Picking a mood twice on the same day updates it
   - [ ] *Ask every time* asks; *always share* doesn't; either way you can unshare one day

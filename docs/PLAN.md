@@ -82,7 +82,7 @@ Default template (based on a paper daily journal):
 | `affirmation` | 1 string | |
 | `highlights` | up to 3 strings | |
 | `learned` | 1 string | |
-| `lesson` | 1 string | Free reflection; shown with a daily quote |
+| `lesson` | `{ prompt, text }` | Shown as **"Reflection"**: answers the day's prompt, e.g. "Name a childhood memory you really enjoyed." The prompt is saved with the answer |
 
 ```ts
 // src/features/entries/modules/registry.ts (sketch)
@@ -95,7 +95,9 @@ const modules = {
 ```
 
 - New users get the full default template; they can switch modules off and reorder them.
-- **Quotes** are a static list in code, picked by date. Nothing stored. Use public-domain quotes and check attributions (the "responsive to change" quote is usually misattributed to Darwin).
+- **Reflection prompts** are a static list in code that we write ourselves. The date picks one, so it's the same for everyone that day. A "Different prompt" button picks another. The prompt shown is saved with the answer, so editing the list never changes old entries.
+- **How are you feeling?** A mood picker at the top of each day, saved in `daily_moods` (not a module). Private until Phase 6 adds sharing.
+- **Quote of the day** at the top of the day page. A static list in code, picked by date. Nothing stored. Use public-domain quotes and check attributions (the "responsive to change" quote is usually misattributed to Darwin).
 - Later, if users can create their own modules, add a `modules` table and point `entry_blocks.type` at it.
 
 ### Data
@@ -186,7 +188,7 @@ type in a section → ~1s after typing stops (or on leaving the field / closing 
 - **Removing a connection is silent.** The other person isn't notified and loses access straight away.
 - Mood is **not encrypted**, since connections must read it. The journal stays encrypted. `/privacy` says this plainly.
 
-**Tables** (migration 0003)
+**Tables** (`daily_moods` arrives in migration 0002 in Phase 3, private only; the rest in migration 0004)
 
 | Table | Columns | Who can read it (RLS) |
 |---|---|---|
@@ -200,6 +202,16 @@ Mood lives in its own table, not in `entry_blocks`, so no rule ever opens the jo
 **Feed:** each accepted connection's most recent shared mood from today or yesterday (their date), newest first. People with nothing shared don't appear. Later: share goals the same way.
 
 ---
+
+### Later: paid plans (not in v1)
+
+Not planned yet; these rules keep the door open.
+
+- **A user's plan never goes in `user_settings`:** users can update their own settings row. Plans go in their own table (e.g. `subscriptions`) that users can read but only the server writes, from a payment webhook.
+- **Limits live in one config** (e.g. `plans = { free: { maxModules: 5 }, pro: { … } }`), and **the server enforces them** in its actions. The page only shows them.
+- **Gate modules and features, not items inside a section.** After encryption the server can't see inside a section, so item limits could only be enforced in the browser and bypassed. Module types stay visible, so module limits are enforceable.
+- **Downgrades never hide or delete anything:** everything already written stays readable; only adding more is blocked.
+- **Hosting changes once you charge:** Vercel Hobby is non-commercial only (Pro ≈ $20/mo); Supabase Pro (≈ $25/mo) avoids paused projects; Stripe takes a cut per payment.
 
 ## Open decisions
 
@@ -216,7 +228,7 @@ Mood lives in its own table, not in `entry_blocks`, so no rule ever opens the jo
 | 9 | ~~Privacy policy page~~ | **Decided:** `/privacy` before prod; explains the encryption promise | |
 | 10 | ~~How people connect~~ | **Decided (2026-12-24):** both must accept; find by exact username only | |
 | 11 | ~~Sharing mood~~ | **Decided (2026-12-24):** choose each day; setting for *ask every time* or *always share*; only mood is shared | |
-| 12 | Mood list | Draft list above, or your own | Decide at 6.3 |
+| 12 | Mood list | Draft list above, or your own | Decide at 3.8 |
 | 13 | Blocking | Removing is enough for v1, or add block so a removed person can't send a new request | Decide at 6.2 |
 
 Decisions 12 and 13 are still open; they don't block anything before Phase 6.
