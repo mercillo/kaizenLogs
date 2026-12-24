@@ -239,7 +239,7 @@ No paid plans for now. That means:
 ## Phase 4 — History
 
 ### 4.1 Calendar
-- Build: `/history` shows a month calendar. Days you wrote on are marked; tapping a day opens `/day/[date]`. Previous/next month, nothing before the month you joined. Emptying a section deletes its block, so "written" means something is actually there (the marks come from which blocks exist, not their text, so they keep working after encryption).
+- Build: `/history` (linked from the header) shows a month calendar. Days you wrote on are filled in, with your mood's emoji if you picked one; tapping a day opens `/day/[date]`. Previous/next month, nothing before the month you joined. Emptying a section deletes its block, so "written" means something is actually there (the marks come from which blocks exist, not their text, so they keep working after encryption).
 - Validate:
   - [ ] A new account sees an empty month with a friendly note
   - [ ] Days with writing are marked; empty days aren't, including a day where everything was deleted again

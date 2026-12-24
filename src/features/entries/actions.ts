@@ -1,7 +1,7 @@
 "use server";
 
 import { getUserId } from "@/features/auth/user";
-import { upsertBlock } from "@/features/entries/queries";
+import { saveSection } from "@/features/entries/queries";
 import { type SaveError, validateSave } from "@/features/entries/validate-save";
 import { messageForDatabaseError } from "@/features/entries/write-errors";
 import { getMySettings } from "@/features/settings/queries";
@@ -38,7 +38,7 @@ export async function saveBlock(
 
   try {
     const supabase = await createClient();
-    await upsertBlock(
+    await saveSection(
       supabase,
       userId,
       checked.date,

@@ -88,3 +88,56 @@ export function pickForDate<T>(
   const n = items.length;
   return items[(((day * step) % n) + n) % n];
 }
+
+// Months are "YYYY-MM", e.g. "2026-12". Years before 1000 aren't accepted
+// (the journal can't go back that far, and Date treats them oddly).
+const ISO_MONTH = /^[1-9]\d{3}-(0[1-9]|1[0-2])$/;
+
+export function isValidMonth(value: string): boolean {
+  return ISO_MONTH.test(value);
+}
+
+// "2026-12-18" -> "2026-12"
+export function monthOf(isoDate: string): string {
+  return isoDate.slice(0, 7);
+}
+
+// shiftMonth("2026-12", 1) is "2027-01".
+export function shiftMonth(month: string, months: number): string {
+  const [year, m] = month.split("-").map(Number);
+  return new Date(Date.UTC(year, m - 1 + months, 1)).toISOString().slice(0, 7);
+}
+
+// Every date in a month, in order.
+export function monthDays(month: string): string[] {
+  const days: string[] = [];
+  for (
+    let day = `${month}-01`;
+    monthOf(day) === month;
+    day = shiftDate(day, 1)
+  ) {
+    days.push(day);
+  }
+  return days;
+}
+
+// A month as weeks for a calendar, Sunday first. Days outside the month
+// are null.
+export function calendarWeeks(month: string): (string | null)[][] {
+  const days = monthDays(month);
+  const leading = new Date(`${days[0]}T12:00:00Z`).getUTCDay();
+  const cells: (string | null)[] = [...Array(leading).fill(null), ...days];
+  while (cells.length % 7 !== 0) cells.push(null);
+  const weeks: (string | null)[][] = [];
+  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+  return weeks;
+}
+
+// "2026-12" -> "December 2026"
+export function formatMonth(month: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: "UTC",
+    month: "long",
+    year: "numeric",
+  }).format(new Date(`${month}-15T12:00:00Z`));
+}

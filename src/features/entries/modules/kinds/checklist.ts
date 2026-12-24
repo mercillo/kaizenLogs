@@ -30,6 +30,8 @@ export function checklist(
     }));
   const empty: ChecklistData = { items: [] };
 
+  const read = reader(schema, empty);
+
   return {
     kind: "checklist" as const,
     label: options.label,
@@ -38,6 +40,8 @@ export function checklist(
     maxLength,
     schema,
     empty,
-    read: reader(schema, empty),
+    read,
+    // Nothing worth keeping: saving this deletes the section's block.
+    isEmpty: (data: unknown) => read(data).items.length === 0,
   };
 }

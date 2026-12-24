@@ -1,7 +1,13 @@
 import { describe, expect, test } from "vitest";
 import {
+  calendarWeeks,
   formatEntryDate,
+  formatMonth,
   isEditableDate,
+  isValidMonth,
+  monthDays,
+  monthOf,
+  shiftMonth,
   isValidISODate,
   isValidTimeZone,
   shiftDate,
@@ -123,5 +129,55 @@ describe("shiftDate", () => {
     ["2026-11-01", -1, "2026-10-31"],
   ])("%s %+i day -> %s", (date, days, expected) => {
     expect(shiftDate(date, days)).toBe(expected);
+  });
+});
+
+describe("months", () => {
+  test.each(["2026-12", "2027-01", "1999-02"])("%s is a valid month", (m) => {
+    expect(isValidMonth(m)).toBe(true);
+  });
+
+  test.each(["2026-13", "2026-00", "2026-1", "0999-01", "garbage", ""])(
+    "%j is not",
+    (m) => {
+      expect(isValidMonth(m)).toBe(false);
+    },
+  );
+
+  test("shiftMonth crosses years both ways", () => {
+    expect(shiftMonth("2026-12", 1)).toBe("2027-01");
+    expect(shiftMonth("2027-01", -1)).toBe("2026-12");
+    expect(shiftMonth("2026-03", -14)).toBe("2025-01");
+  });
+
+  test("monthDays knows month lengths and leap years", () => {
+    expect(monthDays("2026-12")).toHaveLength(31);
+    expect(monthDays("2026-02")).toHaveLength(28);
+    expect(monthDays("2028-02")).toHaveLength(29);
+    expect(monthDays("2026-04").at(-1)).toBe("2026-04-30");
+  });
+
+  test("calendarWeeks starts on Sunday and pads with nulls", () => {
+    // 1 December 2026 is a Tuesday.
+    const weeks = calendarWeeks("2026-12");
+    expect(weeks[0]).toEqual([
+      null,
+      null,
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-03",
+      "2026-12-04",
+      "2026-12-05",
+    ]);
+    expect(weeks.every((week) => week.length === 7)).toBe(true);
+    expect(weeks.flat().filter(Boolean)).toHaveLength(31);
+  });
+
+  test("formatMonth", () => {
+    expect(formatMonth("2026-12")).toBe("December 2026");
+  });
+
+  test("monthOf", () => {
+    expect(monthOf("2026-12-18")).toBe("2026-12");
   });
 });

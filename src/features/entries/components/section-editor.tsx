@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { Card, CardHeader } from "@/components/ui/card";
 import { saveBlock } from "@/features/entries/actions";
 import { SaveStatus } from "@/features/entries/autosave/save-status";
@@ -13,7 +14,9 @@ type Props = { date: string; type: ModuleType; initial: unknown };
 // and the save status. The editor inside comes from the definition's kind.
 export function SectionEditor({ date, type, initial }: Props) {
   const definition = modules[type];
-  const labelId = `section-${type}`;
+  // Unique per card: Next keeps recently visited days in the page (hidden),
+  // so an id like "section-grateful" could otherwise exist twice.
+  const labelId = `section-${type}-${useId()}`;
   const { status, change, flush, retry } = useAutosave<unknown>(
     definition.read(initial),
     (data) => saveBlock(date, type, data),

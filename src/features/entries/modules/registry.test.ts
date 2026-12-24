@@ -173,6 +173,26 @@ describe("read", () => {
   );
 });
 
+describe("isEmpty", () => {
+  test.each([
+    ["priority", { items: [] }],
+    ["grateful", { items: [] }],
+    ["affirmation", { text: "" }],
+    ["lesson", { promptId: "g-01", prompt: "A prompt?", text: "" }],
+  ] as const)("%s with nothing written is empty", (type, data) => {
+    expect(modules[type].isEmpty(data)).toBe(true);
+  });
+
+  test.each([
+    ["priority", { items: [{ text: "", done: true }] }],
+    ["grateful", { items: ["", "tea"] }],
+    ["affirmation", { text: "I can." }],
+    ["lesson", { promptId: null, prompt: null, text: "Old answer." }],
+  ] as const)("%s with something in it is not", (type, data) => {
+    expect(modules[type].isEmpty(data)).toBe(false);
+  });
+});
+
 describe("registry", () => {
   test("every definition is an object-shaped kind with a positive limit", () => {
     for (const type of DEFAULT_MODULES) {

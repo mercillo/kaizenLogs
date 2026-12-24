@@ -8,6 +8,8 @@ export function text(options: BaseOptions & { maxLength: number }) {
   const schema = z.strictObject({ text: limitedText(options.maxLength) });
   const empty: TextData = { text: "" };
 
+  const read = reader(schema, empty);
+
   return {
     kind: "text" as const,
     label: options.label,
@@ -15,6 +17,8 @@ export function text(options: BaseOptions & { maxLength: number }) {
     maxLength: options.maxLength,
     schema,
     empty,
-    read: reader(schema, empty),
+    read,
+    // Nothing worth keeping: saving this deletes the section's block.
+    isEmpty: (data: unknown) => read(data).text === "",
   };
 }

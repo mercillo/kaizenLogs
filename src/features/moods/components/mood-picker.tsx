@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Card, CardHeader } from "@/components/ui/card";
 import { SaveStatus } from "@/features/entries/autosave/save-status";
 import { useAutosave } from "@/features/entries/autosave/use-autosave";
@@ -16,7 +16,7 @@ export function MoodPicker({ date, initial }: Props) {
   const { status, change, retry } = useAutosave(initial, (mood) =>
     saveMood(date, mood),
   );
-  const headingId = "mood-heading";
+  const headingId = `mood-${useId()}`;
 
   function pick(mood: MoodId) {
     const next = selected === mood ? null : mood;
