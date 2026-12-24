@@ -200,7 +200,7 @@ No paid plans for now. That means:
   - [ ] Typing fast doesn't send a request on every keystroke (check the Network tab)
 
 ### 3.6 Reflection prompts
-- Build: `src/features/entries/prompts.ts`, a list of reflection prompts we write ourselves (start with ~60), picked by date and the same for everyone. The `lesson` module becomes "Reflection", stored as `{ prompt, text }`. A "Different prompt" button. Existing plain-text `lesson` blocks are read as `{ prompt: null, text }`.
+- Build: `src/features/entries/prompts.ts`, a list of reflection prompts we write ourselves (start with ~60), picked by date and the same for everyone. Add a `prompted` kind in `modules/kinds/` (data + editor + a `case` in `module-editor.tsx`), stored as `{ promptId, prompt, text }`. Each prompt has an `id` that is **never changed or reused**; the prompt text is saved too, so old answers keep their question even if the list changes. The `lesson` module becomes "Reflection" using this kind. A "Different prompt" button. Existing `{ text }` lesson blocks are read as `{ promptId: null, prompt: null, text }`.
 - Test: the same date always gives the same prompt; neighbouring days differ; every prompt is non-empty and unique; a saved prompt still shows after the list changes.
 - Validate:
   - [ ] The prompt shows above the box, and stays the same after a refresh

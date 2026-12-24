@@ -8,8 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "rls-check": "node --env-file=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/rls-check.mts",
-    "save-check": "node --env-file=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/save-check.mts"
+    "rls-check": "tsx --env-file=.env.local scripts/rls-check.mts",
+    "save-check": "tsx --env-file=.env.local scripts/save-check.mts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -27,6 +27,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
     "typescript": "^5",
     "vitest": "^5.1.2"
   }

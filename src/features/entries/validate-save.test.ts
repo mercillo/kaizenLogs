@@ -4,7 +4,11 @@ import { validateSave } from "./validate-save";
 const LA = "America/Los_Angeles";
 const now = new Date("2026-12-19T07:30:00Z"); // Dec 18, 11:30 pm in LA
 
-const valid = { date: "2026-12-18", type: "grateful", data: [" coffee "] };
+const valid = {
+  date: "2026-12-18",
+  type: "grateful",
+  data: { items: [" coffee "] },
+};
 
 describe("validateSave", () => {
   test("accepts a valid save and returns the cleaned data", () => {
@@ -12,7 +16,7 @@ describe("validateSave", () => {
       ok: true,
       date: "2026-12-18",
       type: "grateful",
-      data: ["coffee"],
+      data: { items: ["coffee"] },
     });
   });
 
@@ -46,9 +50,9 @@ describe("validateSave", () => {
   );
 
   test.each([
-    ["too many items", ["a", "b", "c", "d"]],
+    ["too many items", { items: ["a", "b", "c", "d"] }],
     ["wrong shape", "not a list"],
-    ["too long", ["a".repeat(201)]],
+    ["too long", { items: ["a".repeat(201)] }],
   ])("rejects bad data: %s", (_label, data) => {
     expect(validateSave({ ...valid, data }, LA, now).ok).toBe(false);
   });

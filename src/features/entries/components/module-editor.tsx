@@ -1,0 +1,52 @@
+"use client";
+
+import { ChecklistEditor } from "@/features/entries/modules/kinds/checklist-editor";
+import { ListEditor } from "@/features/entries/modules/kinds/list-editor";
+import { TextEditor } from "@/features/entries/modules/kinds/text-editor";
+import { type ModuleType, modules } from "@/features/entries/modules/registry";
+
+type Props = {
+  type: ModuleType;
+  labelId: string;
+  initial: unknown;
+  onChange: (data: unknown) => void;
+};
+
+// Picks the editor for a definition's kind. Each case gets correctly typed data.
+// Adding a kind without a case here is a type error (see `never` below).
+export function ModuleEditor({ type, labelId, initial, onChange }: Props) {
+  const definition = modules[type];
+  switch (definition.kind) {
+    case "checklist":
+      return (
+        <ChecklistEditor
+          definition={definition}
+          labelId={labelId}
+          initial={definition.read(initial)}
+          onChange={onChange}
+        />
+      );
+    case "list":
+      return (
+        <ListEditor
+          definition={definition}
+          labelId={labelId}
+          initial={definition.read(initial)}
+          onChange={onChange}
+        />
+      );
+    case "text":
+      return (
+        <TextEditor
+          definition={definition}
+          labelId={labelId}
+          initial={definition.read(initial)}
+          onChange={onChange}
+        />
+      );
+    default: {
+      const missing: never = definition;
+      throw new Error(`No editor for ${JSON.stringify(missing)}`);
+    }
+  }
+}

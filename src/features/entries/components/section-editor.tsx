@@ -3,10 +3,8 @@
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { saveBlock } from "@/features/entries/actions";
-import { type InputKind, MAX_ITEMS } from "@/features/entries/modules/registry";
-
-type Item = { text: string; done: boolean };
-type Value = Item[] | string[] | string;
+import { ModuleEditor } from "@/features/entries/components/module-editor";
+import { type ModuleType, modules } from "@/features/entries/modules/registry";
 
 type Status =
   | { kind: "idle" }
@@ -14,64 +12,27 @@ type Status =
   | { kind: "saved" }
   | { kind: "error"; message: string };
 
-type Props = {
-  date: string;
-  type: string;
-  label: string;
-  input: InputKind;
-  maxLength: number;
-  initial: unknown;
-};
+type Props = { date: string; type: ModuleType; initial: unknown };
 
-// Lists always show MAX_ITEMS rows, so there's room to write.
-function toSlots(input: InputKind, initial: unknown): Value {
-  if (input === "text") return typeof initial === "string" ? initial : "";
-  const saved = Array.isArray(initial) ? initial : [];
-  return Array.from({ length: MAX_ITEMS }, (_, i) =>
-    input === "checklist"
-      ? ((saved[i] as Item | undefined) ?? { text: "", done: false })
-      : ((saved[i] as string | undefined) ?? ""),
-  ) as Value;
-}
-
-// What gets saved: lists without trailing empty rows.
-function toSaved(input: InputKind, value: Value): Value {
-  if (input === "text") return value;
-  const rows = [...(value as (Item | string)[])];
-  const isEmpty = (row: Item | string) =>
-    typeof row === "string"
-      ? row.trim() === ""
-      : row.text.trim() === "" && !row.done;
-  while (rows.length && isEmpty(rows[rows.length - 1])) rows.pop();
-  return rows as Value;
-}
-
-const fieldStyles =
-  "w-full rounded-lg border border-foreground/20 bg-transparent px-4 py-3 text-base outline-offset-2 focus-visible:outline-2";
-
-export function SectionEditor({
-  date,
-  type,
-  label,
-  input,
-  maxLength,
-  initial,
-}: Props) {
-  const [value, setValue] = useState<Value>(() => toSlots(input, initial));
+// The frame around every section, whatever its kind: the heading, saving,
+// and the status line. The editor inside comes from the definition's kind.
+export function SectionEditor({ date, type, initial }: Props) {
+  const definition = modules[type];
+  const [current, setCurrent] = useState<unknown>(() =>
+    definition.read(initial),
+  );
   const [lastSaved, setLastSaved] = useState(() =>
-    JSON.stringify(toSaved(input, toSlots(input, initial))),
+    JSON.stringify(definition.read(initial)),
   );
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [, startTransition] = useTransition();
 
-  const toSave = toSaved(input, value);
+  // What would be saved: cleaned up by the definition's own rules. If it doesn't
+  // pass them, send it anyway and show the server's message.
+  const parsed = definition.schema.safeParse(current);
+  const toSave = parsed.success ? parsed.data : current;
   const changed = JSON.stringify(toSave) !== lastSaved;
-  const headingId = `section-${type}`;
-
-  function update(next: Value) {
-    setValue(next);
-    if (status.kind !== "saving") setStatus({ kind: "idle" });
-  }
+  const labelId = `section-${type}`;
 
   function save() {
     setStatus({ kind: "saving" });
@@ -88,67 +49,22 @@ export function SectionEditor({
 
   return (
     <section
-      aria-labelledby={headingId}
+      aria-labelledby={labelId}
       className="flex flex-col gap-3 rounded-xl border border-foreground/15 p-4 sm:p-5"
     >
-      <h2 id={headingId} className="text-lg font-semibold">
-        {label}
+      <h2 id={labelId} className="text-lg font-semibold">
+        {definition.label}
       </h2>
 
-      {input === "text" && (
-        <textarea
-          aria-labelledby={headingId}
-          value={value as string}
-          maxLength={maxLength}
-          rows={maxLength > 500 ? 5 : 2}
-          onChange={(event) => update(event.target.value)}
-          className={`${fieldStyles} resize-y`}
-        />
-      )}
-
-      {input === "list" &&
-        (value as string[]).map((row, i) => (
-          <input
-            key={i}
-            aria-label={`${label}, item ${i + 1}`}
-            value={row}
-            maxLength={maxLength}
-            onChange={(event) => {
-              const next = [...(value as string[])];
-              next[i] = event.target.value;
-              update(next);
-            }}
-            className={`h-12 ${fieldStyles} py-0`}
-          />
-        ))}
-
-      {input === "checklist" &&
-        (value as Item[]).map((row, i) => (
-          <div key={i} className="flex items-center gap-3">
-            <input
-              type="checkbox"
-              aria-label={`Done: item ${i + 1}`}
-              checked={row.done}
-              onChange={(event) => {
-                const next = [...(value as Item[])];
-                next[i] = { ...row, done: event.target.checked };
-                update(next);
-              }}
-              className="size-6 shrink-0 accent-foreground"
-            />
-            <input
-              aria-label={`${label}, item ${i + 1}`}
-              value={row.text}
-              maxLength={maxLength}
-              onChange={(event) => {
-                const next = [...(value as Item[])];
-                next[i] = { ...row, text: event.target.value };
-                update(next);
-              }}
-              className={`h-12 ${fieldStyles} py-0 ${row.done ? "text-foreground/50 line-through" : ""}`}
-            />
-          </div>
-        ))}
+      <ModuleEditor
+        type={type}
+        labelId={labelId}
+        initial={initial}
+        onChange={(data) => {
+          setCurrent(data);
+          if (status.kind !== "saving") setStatus({ kind: "idle" });
+        }}
+      />
 
       <div className="flex items-center justify-between gap-3">
         <p aria-live="polite" className="text-sm text-foreground/70">

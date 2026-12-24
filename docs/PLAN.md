@@ -75,25 +75,36 @@ Each day is an **entry** made of **blocks**. Each block is one **module** (a sec
 
 Default template (based on a paper daily journal):
 
-| Module | Shape | Notes |
+Every module is built from a **kind**: a reusable data shape plus its editor. Each section's data is always an object, so a field can be added later without breaking saved data.
+
+| Kind | Data | Editor |
 |---|---|---|
-| `priority` | up to 3 items, each `{ text, done }` | Checkbox per item |
-| `grateful` | up to 3 strings | |
-| `affirmation` | 1 string | |
-| `highlights` | up to 3 strings | |
-| `learned` | 1 string | |
-| `lesson` | `{ prompt, text }` | Shown as **"Reflection"**: answers the day's prompt, e.g. "Name a childhood memory you really enjoyed." The prompt is saved with the answer |
+| `checklist` | `{ items: { text, done }[] }` | Rows with a tick box |
+| `list` | `{ items: string[] }` | Rows of text |
+| `text` | `{ text }` | One text box |
+| `prompted` (3.6) | `{ promptId, prompt, text }` | The day's prompt above a text box |
+
+| Module | Kind | Notes |
+|---|---|---|
+| `priority` | checklist, up to 3 | |
+| `grateful` | list, up to 3 | |
+| `affirmation` | text | |
+| `highlights` | list, up to 3 | |
+| `learned` | text | |
+| `lesson` | prompted (from 3.6) | Shown as **"Reflection"**: answers the day's prompt, e.g. "Name a childhood memory you really enjoyed." The prompt is saved with the answer |
 
 ```ts
-// src/features/entries/modules/registry.ts (sketch)
-const modules = {
-  priority:    { label: "Priority of the day", schema: z.array(z.object({ text: z.string(), done: z.boolean() })).max(3) },
-  grateful:    { label: "I am grateful for",   schema: z.array(z.string()).max(3) },
-  affirmation: { label: "Daily affirmation",   schema: z.string() },
-  // later: mood, habits, ...
-}
+// src/features/entries/modules/registry.ts
+export const modules = {
+  priority:    checklist({ label: "Priorities of the day" }),
+  grateful:    list({ label: "I am grateful for" }),
+  affirmation: text({ label: "Daily affirmation", maxLength: 300 }),
+  // ...
+};
 ```
 
+- **Adding a module** is one line in the registry. **Adding a kind** is a folder entry in `modules/kinds/` (data + editor) and one `case` in `module-editor.tsx`; TypeScript fails the build if a kind has no editor.
+- **Never delete a module**: mark it `retired: true`. Days that already have it still show it; new days don't. Its key is never reused.
 - New users get the full default template; they can switch modules off and reorder them.
 - **Reflection prompts** are a static list in code that we write ourselves. The date picks one, so it's the same for everyone that day. A "Different prompt" button picks another. The prompt shown is saved with the answer, so editing the list never changes old entries.
 - **How are you feeling?** A mood picker at the top of each day, saved in `daily_moods` (not a module). Private until Phase 6 adds sharing.
@@ -266,7 +277,7 @@ src/
   features/
     auth/              Sign-in, sign-out, session checks
       components/      UI used only by this feature
-    entries/           Journal entries: dates, saving, and modules/registry.ts (the sections of a day)
+    entries/           Journal entries: dates, saving, and modules/ (registry.ts lists the sections of a day; kinds/ holds each data shape + its editor)
     settings/          Your settings: time zone, and later modules and mood sharing
   components/ui/       Shared UI used by more than one feature (Button, ...)
   lib/supabase/        Shared Supabase client

@@ -44,7 +44,11 @@ async function Day({ date }: { date: string }) {
   }
 
   const blocks = await getBlocksForDate(await createClient(), date);
-  const sections = settings.modules.filter(isModuleType);
+  // Your modules in your order. A retired module only shows on days that
+  // already have it.
+  const sections = settings.modules
+    .filter(isModuleType)
+    .filter((type) => !modules[type].retired || blocks[type] !== undefined);
 
   return (
     <>
@@ -63,9 +67,6 @@ async function Day({ date }: { date: string }) {
           key={`${date}-${type}`}
           date={date}
           type={type}
-          label={modules[type].label}
-          input={modules[type].input}
-          maxLength={modules[type].maxLength}
           initial={blocks[type]}
         />
       ))}

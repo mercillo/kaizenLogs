@@ -6,7 +6,8 @@
 // Needs in .env.local: RLS_A_EMAIL, RLS_A_PASSWORD (same as rls-check)
 
 import { createClient } from "@supabase/supabase-js";
-import { upsertBlock } from "../src/features/entries/queries.ts";
+import { parseBlock } from "../src/features/entries/modules/registry.ts";
+import { upsertBlock as rawUpsert } from "../src/features/entries/queries.ts";
 
 const TEST_DATE = "2000-01-03";
 
@@ -15,6 +16,15 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
   { auth: { persistSession: false, autoRefreshToken: false } },
 );
+
+// Checks data against the module's rules first, like the server action
+// does, so this script can't save a shape the app would reject.
+async function upsertBlock(...args: Parameters<typeof rawUpsert>) {
+  const [client, userId, date, type, data] = args;
+  const parsed = parseBlock(type, data);
+  if (!parsed.ok) throw new Error(`Invalid ${type} data: ${parsed.error}`);
+  return rawUpsert(client, userId, date, type, parsed.data);
+}
 
 let failures = 0;
 function check(label: string, passed: boolean, detail = "") {
@@ -49,7 +59,9 @@ async function main() {
 
   await supabase.from("entries").delete().eq("entry_date", TEST_DATE);
   try {
-    await upsertBlock(supabase, userId, TEST_DATE, "grateful", ["first"]);
+    await upsertBlock(supabase, userId, TEST_DATE, "grateful", {
+      items: ["first"],
+    });
     const first = await readTestDay();
     check(
       "First save creates 1 entry and 1 block",
@@ -57,12 +69,14 @@ async function main() {
     );
 
     await new Promise((resolve) => setTimeout(resolve, 50));
-    await upsertBlock(supabase, userId, TEST_DATE, "grateful", ["second"]);
+    await upsertBlock(supabase, userId, TEST_DATE, "grateful", {
+      items: ["second"],
+    });
     const second = await readTestDay();
     check(
       "Saving the same section again updates it (no duplicate)",
       second.blocks.length === 1 &&
-        JSON.stringify(second.blocks[0].data) === '["second"]',
+        JSON.stringify(second.blocks[0].data) === '{"items":["second"]}',
       JSON.stringify(second.blocks[0]?.data),
     );
     check(
@@ -72,13 +86,9 @@ async function main() {
         second.entries[0].updated_at > first.entries[0].updated_at,
     );
 
-    await upsertBlock(
-      supabase,
-      userId,
-      TEST_DATE,
-      "affirmation",
-      "I can do this.",
-    );
+    await upsertBlock(supabase, userId, TEST_DATE, "affirmation", {
+      text: "I can do this.",
+    });
     const third = await readTestDay();
     check(
       "A second section adds a second block to the same entry",

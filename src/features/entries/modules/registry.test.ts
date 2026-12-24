@@ -1,42 +1,66 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import {
-  DEFAULT_MODULES,
-  ITEM_MAX_LENGTH,
-  isModuleType,
-  modules,
-  parseBlock,
-} from "./registry";
+import { ITEM_MAX_LENGTH } from "./kinds/shared";
+import { DEFAULT_MODULES, isModuleType, modules, parseBlock } from "./registry";
 
 const long = (n: number) => "a".repeat(n);
 
-describe("each module accepts valid data", () => {
+describe("each definition accepts valid data", () => {
   test.each([
     [
       "priority",
-      [
-        { text: "Ship Phase 3", done: false },
-        { text: "Walk", done: true },
-      ],
+      {
+        items: [
+          { text: "Ship it", done: false },
+          { text: "Walk", done: true },
+        ],
+      },
     ],
-    ["grateful", ["coffee", "a quiet morning", ""]],
-    ["affirmation", "I finish what I start."],
-    ["highlights", ["merged the PR"]],
-    ["learned", "RLS policies run per row."],
-    ["lesson", "Small steps add up."],
+    ["grateful", { items: ["coffee", "a quiet morning"] }],
+    ["affirmation", { text: "I finish what I start." }],
+    ["highlights", { items: ["merged the PR"] }],
+    ["learned", { text: "RLS policies run per row." }],
+    ["lesson", { text: "Small steps add up." }],
   ])("%s", (type, data) => {
-    expect(parseBlock(type, data).ok).toBe(true);
+    expect(parseBlock(type, data)).toEqual({ ok: true, type, data });
   });
 
   test.each(DEFAULT_MODULES)("%s accepts its empty value", (type) => {
     expect(parseBlock(type, modules[type].empty).ok).toBe(true);
   });
+});
 
+describe("cleans up what it saves", () => {
   test("trims text", () => {
-    expect(parseBlock("grateful", ["  coffee  "])).toEqual({
+    expect(parseBlock("grateful", { items: ["  coffee  "] })).toEqual({
       ok: true,
       type: "grateful",
-      data: ["coffee"],
+      data: { items: ["coffee"] },
+    });
+  });
+
+  test("drops empty rows at the end of a list, keeps gaps in the middle", () => {
+    expect(parseBlock("grateful", { items: ["", "tea", " "] })).toMatchObject({
+      data: { items: ["", "tea"] },
+    });
+  });
+
+  test("keeps an empty checklist row if it's ticked", () => {
+    expect(
+      parseBlock("priority", {
+        items: [
+          { text: "a", done: false },
+          { text: "", done: true },
+          { text: "", done: false },
+        ],
+      }),
+    ).toMatchObject({
+      data: {
+        items: [
+          { text: "a", done: false },
+          { text: "", done: true },
+        ],
+      },
     });
   });
 });
@@ -46,12 +70,16 @@ describe("rejects bad data", () => {
     "%s: a 4th item",
     (type) => {
       const item = type === "priority" ? { text: "x", done: false } : "x";
-      expect(parseBlock(type, [item, item, item, item]).ok).toBe(false);
+      expect(parseBlock(type, { items: [item, item, item, item] }).ok).toBe(
+        false,
+      );
     },
   );
 
   test("list item over the length limit", () => {
-    expect(parseBlock("grateful", [long(ITEM_MAX_LENGTH + 1)]).ok).toBe(false);
+    expect(
+      parseBlock("grateful", { items: [long(ITEM_MAX_LENGTH + 1)] }).ok,
+    ).toBe(false);
   });
 
   test.each([
@@ -59,25 +87,27 @@ describe("rejects bad data", () => {
     ["learned", 1000],
     ["lesson", 2000],
   ] as const)("%s over %i characters", (type, max) => {
-    expect(parseBlock(type, long(max)).ok).toBe(true);
-    expect(parseBlock(type, long(max + 1)).ok).toBe(false);
+    expect(parseBlock(type, { text: long(max) }).ok).toBe(true);
+    expect(parseBlock(type, { text: long(max + 1) }).ok).toBe(false);
   });
 
   test.each([
-    ["grateful", "not a list"],
-    ["grateful", [1, 2]],
-    ["affirmation", ["a list"]],
-    ["lesson", null],
-    ["priority", ["just text"]],
-  ])("%s with the wrong type: %j", (type, data) => {
+    ["the old bare-list shape", "grateful", ["coffee"]],
+    ["the old bare-string shape", "affirmation", "hello"],
+    ["a list of numbers", "grateful", { items: [1, 2] }],
+    ["a list where text is expected", "affirmation", { text: ["a"] }],
+    ["null", "lesson", null],
+    ["plain text in a checklist", "priority", { items: ["just text"] }],
+    ["an extra field", "affirmation", { text: "hi", extra: 1 }],
+  ])("%s", (_label, type, data) => {
     expect(parseBlock(type, data).ok).toBe(false);
   });
 
   test.each(["mood", "", "__proto__", "constructor", null, 42])(
-    "unknown module type %j",
+    "unknown definition type %j",
     (type) => {
       expect(isModuleType(type)).toBe(false);
-      expect(parseBlock(type, "x")).toEqual({
+      expect(parseBlock(type, { text: "x" })).toEqual({
         ok: false,
         error: "Unknown section.",
       });
@@ -85,26 +115,57 @@ describe("rejects bad data", () => {
   );
 });
 
-describe("priority items", () => {
+describe("checklist items", () => {
   test.each([
     { text: "x" },
     { text: "x", done: "yes" },
     { text: "x", done: 1 },
   ])("require done to be a boolean: %j", (item) => {
-    expect(parseBlock("priority", [item]).ok).toBe(false);
+    expect(parseBlock("priority", { items: [item] }).ok).toBe(false);
   });
 
   test("reject extra fields", () => {
     expect(
-      parseBlock("priority", [{ text: "x", done: true, extra: 1 }]).ok,
+      parseBlock("priority", { items: [{ text: "x", done: true, extra: 1 }] })
+        .ok,
     ).toBe(false);
   });
 });
 
+describe("read", () => {
+  test("returns saved data in shape", () => {
+    expect(modules.grateful.read({ items: ["tea"] })).toEqual({
+      items: ["tea"],
+    });
+  });
+
+  test.each([undefined, null, ["old shape"], { items: "nope" }])(
+    "falls back to empty for %j",
+    (value) => {
+      expect(modules.grateful.read(value)).toEqual({ items: [] });
+    },
+  );
+});
+
 describe("registry", () => {
-  test("module keys fit the database's type format", () => {
+  test("every definition is an object-shaped kind with a positive limit", () => {
     for (const type of DEFAULT_MODULES) {
+      const definition = modules[type];
+      expect(["checklist", "list", "text"]).toContain(definition.kind);
+      expect(definition.maxLength).toBeGreaterThan(0);
+      expect(typeof definition.empty).toBe("object");
+    }
+  });
+
+  test("definition keys fit the database's type format", () => {
+    for (const type of Object.keys(modules)) {
       expect(type).toMatch(/^[a-z][a-z_]{0,31}$/);
+    }
+  });
+
+  test("default modules leave out retired ones", () => {
+    for (const type of DEFAULT_MODULES) {
+      expect(modules[type].retired).toBe(false);
     }
   });
 
@@ -115,27 +176,5 @@ describe("registry", () => {
       .match(/'([a-z_]+)'/g)
       ?.map((s) => s.slice(1, -1));
     expect(fromSql).toEqual(DEFAULT_MODULES);
-  });
-});
-
-describe("module definitions", () => {
-  test.each(DEFAULT_MODULES)(
-    "%s has an input kind and a positive limit",
-    (type) => {
-      expect(["checklist", "list", "text"]).toContain(modules[type].input);
-      expect(modules[type].maxLength).toBeGreaterThan(0);
-    },
-  );
-
-  test.each(DEFAULT_MODULES)("%s's schema enforces its maxLength", (type) => {
-    const { input, maxLength } = modules[type];
-    const tooLong = "a".repeat(maxLength + 1);
-    const data =
-      input === "checklist"
-        ? [{ text: tooLong, done: false }]
-        : input === "list"
-          ? [tooLong]
-          : tooLong;
-    expect(parseBlock(type, data).ok).toBe(false);
   });
 });

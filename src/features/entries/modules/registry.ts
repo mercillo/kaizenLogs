@@ -1,79 +1,33 @@
-import { z } from "zod";
+import { checklist } from "./kinds/checklist";
+import { list } from "./kinds/list";
+import { text } from "./kinds/text";
 
-// The sections of a day's journal. Each one is saved as a block in
-// entry_blocks, with `type` = its key below and `data` = its value.
-// Adding a module here needs no database change.
-
-export const MAX_ITEMS = 3;
-export const ITEM_MAX_LENGTH = 200;
-
-// Empty strings are allowed: autosave keeps half-filled lists, and the
-// position of each item matters to the person writing.
-const text = (max: number) =>
-  z.string().trim().max(max, `Keep it under ${max} characters.`);
-
-const list = <T extends z.ZodType>(item: T) =>
-  z.array(item).max(MAX_ITEMS, `Up to ${MAX_ITEMS} items.`);
-
-export const priorityItem = z.strictObject({
-  text: text(ITEM_MAX_LENGTH),
-  done: z.boolean(),
-});
-
-// How a module is edited on the page:
-// checklist = up to 3 items with a checkbox, list = up to 3 lines,
-// text = one text box. maxLength is per item for checklist and list.
-export type InputKind = "checklist" | "list" | "text";
-
-type ModuleDefinition<S extends z.ZodType> = {
-  label: string;
-  input: InputKind;
-  maxLength: number;
-  schema: S;
-  empty: z.output<S>;
+// The sections of a day's journal. Each is saved as a row in entry_blocks:
+// `type` = its key below, `data` = an object in its kind's shape.
+//
+// - A new module of an existing kind is one line here. No database change.
+// - A new kind is kinds/<kind>.ts (shape + rules) and kinds/<kind>-editor.tsx
+//   (how it's edited), plus a case in components/module-editor.tsx.
+// - Never delete or rename a module: old days still have its data.
+//   Set `retired: true` instead.
+export const modules = {
+  priority: checklist({ label: "Priorities of the day" }),
+  grateful: list({ label: "I am grateful for" }),
+  affirmation: text({ label: "Daily affirmation", maxLength: 300 }),
+  highlights: list({ label: "Highlights of the day" }),
+  learned: text({ label: "What I learned today", maxLength: 1000 }),
+  lesson: text({ label: "Lesson and reflection", maxLength: 2000 }),
 };
 
-const checklistModule = (label: string) => ({
-  label,
-  input: "checklist" as const,
-  maxLength: ITEM_MAX_LENGTH,
-  schema: list(priorityItem),
-  empty: [] as z.output<typeof priorityItem>[],
-});
-
-const listModule = (label: string) => ({
-  label,
-  input: "list" as const,
-  maxLength: ITEM_MAX_LENGTH,
-  schema: list(text(ITEM_MAX_LENGTH)),
-  empty: [] as string[],
-});
-
-const textModule = (label: string, maxLength: number) => ({
-  label,
-  input: "text" as const,
-  maxLength,
-  schema: text(maxLength),
-  empty: "",
-});
-
-export const modules = {
-  priority: checklistModule("Priorities of the day"),
-  grateful: listModule("I am grateful for"),
-  affirmation: textModule("Daily affirmation", 300),
-  highlights: listModule("Highlights of the day"),
-  learned: textModule("What I learned today", 1000),
-  lesson: textModule("Lesson and reflection", 2000),
-} satisfies Record<string, ModuleDefinition<z.ZodType>>;
-
 export type ModuleType = keyof typeof modules;
-export type ModuleData<T extends ModuleType> = z.output<
-  (typeof modules)[T]["schema"]
->;
+export type ModuleDefinition = (typeof modules)[ModuleType];
+export type Kind = ModuleDefinition["kind"];
 
-// New users get every module, in this order. Must match the default of
-// user_settings.modules in supabase/migrations/0001_init.sql.
-export const DEFAULT_MODULES = Object.keys(modules) as ModuleType[];
+// New users get every active module, in this order. Must match the default
+// of user_settings.modules in supabase/migrations/0001_init.sql.
+export const DEFAULT_MODULES = (Object.keys(modules) as ModuleType[]).filter(
+  (type) => !modules[type].retired,
+);
 
 export function isModuleType(value: unknown): value is ModuleType {
   return typeof value === "string" && Object.hasOwn(modules, value);
@@ -82,7 +36,8 @@ export function isModuleType(value: unknown): value is ModuleType {
 export type ParsedBlock =
   { ok: true; type: ModuleType; data: unknown } | { ok: false; error: string };
 
-// Checks a block from the outside world (a form, a request) before saving.
+// Checks a block from the outside world (a form, a request) before saving,
+// and returns it cleaned up (trimmed, trailing empty rows removed).
 export function parseBlock(type: unknown, data: unknown): ParsedBlock {
   if (!isModuleType(type)) {
     return { ok: false, error: "Unknown section." };
