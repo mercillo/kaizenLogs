@@ -260,7 +260,30 @@ No paid plans for now. That means:
   - [ ] Numbers match the calendar for a month you check by hand
   - [ ] Missing a day resets the current streak but not the longest
 
-**Note for Phase 5:** after encryption the server can't read priorities, so "priorities done" and the looking-back card decrypt in the browser. Streaks and the calendar marks only need dates and which sections exist, so they still work on the server.
+### 4.4 Months and years (migration 0004)
+- Build: `supabase/migrations/0004_periods.sql`: `entries.period` (`day` / `month` / `year`, default `day`), with the unique rule becoming `(user_id, period, entry_date)` and a check that month and year entries are dated the 1st (of the month, or of January). The date limit from 0002 compares month and year entries against the month or year you joined, and allows next month and next year so goals can be set ahead. Day queries (day page, calendar, looking back) filter on `period = 'day'`.
+- **Pause:** walk through the SQL before running it.
+- Test: `rls-check` and `limits-check` cover month and year entries (B can't see A's goals; a year before you joined is refused; next year is allowed, the one after isn't).
+- Validate:
+  - [ ] All existing days still load and save
+  - [ ] `rls-check`, `limits-check`, `save-check` pass
+
+### 4.5 Yearly and monthly goals
+- Build: a `goals` kind in `modules/kinds/` (`{ items: [{ id, text, status }] }`, status *not started* / *in progress* / *done* / *dropped*, ids made with `crypto.randomUUID()`), registered for the `month` and `year` periods (up to 5 and 10 goals). Pages `/year/[year]` and `/month/[month]` with the same cards and autosave as days, previous/next links, and nothing before the month or year you joined. A collapsed "This month and this year" card on the day page.
+- Test: goal ids survive rewording and reordering; statuses are validated; month and year URLs are parsed safely (`/month/2027-13` and `/year/abc` are refused).
+- Validate:
+  - [ ] Add three goals for this year and two for this month; refresh; change a status; reorder
+  - [ ] Next year's page is open in December; the year after isn't
+  - [ ] The day page shows them, collapsed
+
+### 4.6 Link a priority to a goal (optional)
+- Build: each priority row gets a small "Goal" picker listing this month's and this year's goals (or none). Stored as an optional `goalId` on the checklist item. The goal pages show "worked on N days" per goal, counted from linked priorities.
+- Test: a priority without a goal still saves exactly as before; a link to a goal that was later deleted shows as unlinked, not an error.
+- Validate:
+  - [ ] Link a priority today and one yesterday to the same goal: the goal page says 2 days
+  - [ ] Unlinking drops the count
+
+**Note for Phase 5:** after encryption the server can't read priorities or goals, so "priorities done", the looking-back card, goal texts and the "worked on N days" counts decrypt in the browser. Streaks and the calendar marks only need dates and which sections exist, so they still work on the server.
 
 **✅ Checkpoint 4:** the plain-text app is complete. Commit. This is the last safe point before encryption changes the data format.
 
@@ -281,7 +304,7 @@ The biggest phase, so it has the most pauses.
 - **Pause:** review this code carefully. It's the core of the privacy promise.
 
 ### 5.2 Migration: keys + ciphertext
-- Build: `0004_encryption.sql` adds `user_keys` with RLS, and replaces `entry_blocks.data` with `ciphertext` + `iv`. Dev data is thrown away (it's test data).
+- Build: `0005_encryption.sql` adds `user_keys` with RLS, and replaces `entry_blocks.data` with `ciphertext` + `iv`. Dev data is thrown away (it's test data).
 - **Pause:** review the SQL, then run it on dev.
 - Validate:
   - [ ] `user_keys` has RLS enabled
@@ -326,7 +349,7 @@ The biggest phase, so it has the most pauses.
 See *Connections & mood* in [PLAN.md](PLAN.md). Only mood is ever shared, never journal content.
 
 ### 6.1 Profiles + usernames
-- Build: `supabase/migrations/0005_social.sql`, part 1: `profiles` with RLS, and a `find_profile(username)` function that returns one exact match only. Pick a username and display name on the first visit to `/people`.
+- Build: `supabase/migrations/0006_social.sql`, part 1: `profiles` with RLS, and a `find_profile(username)` function that returns one exact match only. Pick a username and display name on the first visit to `/people`.
 - **Pause:** walk through the SQL before running it.
 - Test: username rules (lowercase, 3–20, `a–z 0–9 _`, reserved names like `admin` rejected).
 - Validate:

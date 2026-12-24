@@ -41,6 +41,7 @@ A small daily journal inspired by _Chop Wood, Carry Water_: gratitude, reflectio
 | `/unlock` | Signed in | Shown once per device: enter journal passphrase (or set one up on first use; shows the recovery key) |
 | `/today` | Signed in | Redirects to `/day/<today in your time zone>` |
 | `/day/[date]` | Signed in | One day's entry. Any past day or today is editable; future dates are refused. Autosaves |
+| `/year/[year]`, `/month/[month]` | Signed in | Goals for a year (e.g. `/year/2027`) or a month (`/month/2027-03`), each with a status. You can set next month's and next year's ahead of time |
 | `/history` | Signed in | Month calendar with written days marked, streaks and stats; each day opens `/day/[date]` |
 | `/people` | Signed in | Today's moods from your connections, plus requests to accept and a box to connect by exact username. Asks you to pick a username on first visit |
 | `/settings` | Signed in | Username and display name, mood sharing (*ask every time* or *always share*), time zone, sign out, **delete account** (type "delete" to confirm; removes every row via cascade) |
@@ -111,17 +112,26 @@ export const modules = {
 - **Quote of the day** at the top of the day page. A static list in code, picked by date. Nothing stored. Short quotes (two sentences at most, a handful per book) from the books the app draws on, credited with author and book, with wording checked against reliable sources. If the app ever charges money, review this list: quoting books in a product is less clearly fair use than quoting them for free.
 - Later, if users can create their own modules, add a `modules` table and point `entry_blocks.type` at it.
 
+### Goals (Phase 4)
+
+- **Yearly and monthly goals**, each a short list (up to 10 a year, 5 a month). Each goal has a **status**: *not started*, *in progress*, *done* or *dropped*. No "why" field.
+- Stored like the journal: a month or year is an `entries` row with `period = 'month'` or `'year'`, and its goals are a block of a new `goals` kind, `{ items: [{ id, text, status }] }`. So modules, autosave, write limits, RLS and (Phase 5) encryption all work for goals with no extra code. Weekly or quarterly periods could be added later the same way.
+- **Optional link from a daily priority to a goal**: a priority can carry a `goalId` from this month's or this year's goals. The goal page then shows how many days you worked on it. Nothing requires linking.
+- The day page shows a small, collapsed "This month and this year" card with your goals, so they're in view while you pick today's priorities.
+- Each goal's `id` is a random string made when it's created and never reused, so links keep working if you reword or reorder goals.
+
 ### Data
 
 Supabase already has a users table (`auth.users`). The app adds:
 
-**`entries`**: one per user per day
+**`entries`**: one per user per day, month or year
 
 | Column | Meaning |
 |---|---|
 | `id` | Entry ID |
 | `user_id` | Whose entry (links to `auth.users`) |
-| `entry_date` | Which day; `unique (user_id, entry_date)` |
+| `period` | `day`, `month` or `year` (added in Phase 4, migration 0004; existing rows are `day`) |
+| `entry_date` | Which day, or the first day of the month or year; `unique (user_id, period, entry_date)` |
 | `created_at`, `updated_at` | When it was created and last edited |
 
 **`entry_blocks`**: one per module used that day
@@ -200,7 +210,7 @@ type in a section → ~1s after typing stops (or on leaving the field / closing 
 - **Removing a connection is silent.** The other person isn't notified and loses access straight away.
 - Mood is **not encrypted**, since connections must read it. The journal stays encrypted. `/privacy` says this plainly.
 
-**Tables** (`daily_moods` arrives in migration 0003 in Phase 3, private only; the rest in migration 0005)
+**Tables** (`daily_moods` arrives in migration 0003 in Phase 3, private only; the rest in migration 0006)
 
 | Table | Columns | Who can read it (RLS) |
 |---|---|---|
@@ -243,8 +253,9 @@ Not planned yet; these rules keep the door open.
 | 12 | ~~Mood list~~ | **Decided (2026-12-24):** happy, calm, grateful, tired, stressed, anxious, sad, angry; checked by the database | |
 | 13 | Blocking | Removing is enough for v1, or add block so a removed person can't send a new request | Decide at 6.2 |
 | 14 | What counts as a completed day | Wrote anything / every priority ticked / every section filled | Decide at 4.3 |
+| 15 | ~~Goals~~ | **Decided (2026-12-24):** yearly and monthly, status only (no "why"), optional link from a daily priority; built on `entries.period` | |
 
-Decisions 12 and 13 are still open; they don't block anything before Phase 6.
+Decisions 13 and 14 are still open; 14 is needed at 4.3, 13 not before Phase 6.
 
 ---
 
@@ -258,11 +269,11 @@ Each one ends with something you can run, plus a check that it works.
 | 1 | **Login** | `/login`, callback, `proxy.ts`, sign out (copied from the old version); then sign-up, email confirmation, forgot/reset password | You can sign in and out locally with Google and with email | OAuth flow, session cookies, protecting routes, email auth flows |
 | 2 | **Database** | `entries`, `entry_blocks`, `user_settings` + RLS (walked through together before running) | A second account can't see your rows | Tables, unique constraints, RLS policies |
 | 3 | **Today page** | Module registry, form, Zod, server action, save + edit (plain `data jsonb`, dev only) | Entry saves and survives a refresh | Server actions, validation on both sides |
-| 4 | **History** | Calendar, looking back (1 week / 1 month / 3 months / 1 year ago), streaks and stats | Past days show on the calendar; streaks match by hand | Date maths, aggregating, empty states |
+| 4 | **History + goals** | Calendar, looking back (1 week / 1 month / 3 months / 1 year ago), streaks and stats; yearly and monthly goals, optionally linked from daily priorities | Past days show on the calendar; streaks match by hand; a linked goal counts the days you worked on it | Date maths, aggregating, empty states, evolving a schema |
 | 5 | **Encryption** | `user_keys`, passphrase setup, unlock, encrypt/decrypt blocks, recovery key | DB shows only ciphertext; entries open on a second browser with the passphrase | Web Crypto, key derivation, key wrapping |
 | 6 | **Connections & mood** | `profiles`, `connections`, `daily_moods` + RLS, username, requests, mood picker with share choice, `/people` feed | A connection sees your shared mood; a stranger, a pending request and an unshared day see nothing | RLS across users, security-definer functions, privacy by design |
 | 7 | **Deploy** | `/settings` (delete account), `/privacy`, prod Supabase project, email sender (SMTP) | Works on the live URL with Google and email sign-in; deleting a test account leaves no rows | Env vars per environment, OAuth redirect URLs for prod |
-| 8+ | **One feature at a time** | Sharing goals → streaks → choosing modules → … | Each ships on its own | — |
+| 8+ | **One feature at a time** | Sharing goals → choosing modules → weekly reviews → … | Each ships on its own | — |
 
 ---
 
