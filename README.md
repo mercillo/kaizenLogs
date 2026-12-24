@@ -23,7 +23,8 @@ src/
   app/            Routes: (auth) for signed-out pages, (app) for signed-in pages
   features/
     auth/         Sign-in, sign-out, session checks
-    entries/      Journal entries
+    entries/      Journal entries and the sections of a day
+    settings/     Time zone and other preferences
   components/ui/  Shared UI, such as Button
   lib/supabase/   Shared Supabase client
   proxy.ts        Refreshes the session and guards routes

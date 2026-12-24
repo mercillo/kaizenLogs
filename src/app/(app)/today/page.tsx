@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import { requireUser } from "@/features/auth/user";
+import { formatEntryDate, todayIn } from "@/features/entries/dates";
+import { getMySettings } from "@/features/settings/queries";
 
 export const metadata: Metadata = { title: "Today" };
 
@@ -21,13 +23,21 @@ export default function TodayPage() {
 
 async function Account() {
   const user = await requireUser();
+  const settings = await getMySettings();
 
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <p className="break-words text-foreground/70">
-        Signed in as {user.email ?? "unknown"}
+    <div className="flex flex-col gap-4">
+      <p className="text-lg">
+        {settings
+          ? `${formatEntryDate(todayIn(settings.timeZone))} · ${settings.timeZone}`
+          : "Setting up your time zone…"}
       </p>
-      <SignOutButton />
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="break-words text-foreground/70">
+          Signed in as {user.email ?? "unknown"}
+        </p>
+        <SignOutButton />
+      </div>
     </div>
   );
 }

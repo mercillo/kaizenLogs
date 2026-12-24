@@ -169,12 +169,12 @@ No paid plans for now. That means:
 ### 3.2 Dates + time zone
 - Build: update `src/features/entries/dates.ts` to use the user's time zone instead of a fixed one: `todayIn(tz)` and `isEditableDate(date, tz)`. On first sign-in, save the browser's time zone to `user_settings`.
 - Test (`dates.test.ts`):
-  - [ ] 11:30 pm in Los Angeles is still "today" there, even though it's tomorrow in UTC
-  - [ ] Daylight-saving days work
-  - [ ] `2026-02-30` and `not-a-date` are rejected
-  - [ ] Tomorrow is rejected, while today and past dates are accepted
+  - [x] 11:30 pm in Los Angeles is still "today" there, even though it's tomorrow in UTC
+  - [x] Daylight-saving days work
+  - [x] `2026-02-30` and `not-a-date` are rejected
+  - [x] Tomorrow is rejected, while today and past dates are accepted
 - Validate:
-  - [ ] After a first sign-in, `user_settings.time_zone` shows your zone
+  - [x] After a first sign-in, `user_settings.time_zone` shows your zone
 
 ### 3.3 Save one block (server action)
 - Build: `saveBlock(date, type, data)`. It checks you're signed in, checks the date, runs Zod, upserts the entry and then upserts that one block.

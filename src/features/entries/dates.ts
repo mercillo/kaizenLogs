@@ -1,15 +1,49 @@
-// "Today" depends on where the user is. v1 uses one fixed time zone; a
-// per-user setting can replace this later.
-export const TIME_ZONE = "America/Los_Angeles";
+// Dates in the journal are plain calendar days ("YYYY-MM-DD"): the day as the
+// person lived it. "Today" depends on their time zone, stored in
+// user_settings.time_zone.
 
-// YYYY-MM-DD for the given moment in TIME_ZONE ("en-CA" formats as YYYY-MM-DD).
-export function todayISO(now: Date = new Date()): string {
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+// True for a real calendar date in YYYY-MM-DD form. Rejects 2026-02-30.
+export function isValidISODate(value: string): boolean {
+  if (!ISO_DATE.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+// True for an IANA time zone the runtime knows, such as "America/Los_Angeles".
+export function isValidTimeZone(timeZone: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Today's date in the given time zone ("en-CA" formats as YYYY-MM-DD).
+export function todayIn(timeZone: string, now: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", {
-    timeZone: TIME_ZONE,
+    timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
   }).format(now);
+}
+
+// Any real date up to and including today in the person's time zone.
+// YYYY-MM-DD strings sort the same way as the dates they name.
+export function isEditableDate(
+  value: string,
+  timeZone: string,
+  now: Date = new Date(),
+): boolean {
+  return isValidISODate(value) && value <= todayIn(timeZone, now);
 }
 
 // "2026-12-18" -> "Friday, December 18, 2026". Parsed at noon UTC so the

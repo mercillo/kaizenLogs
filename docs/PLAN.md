@@ -255,6 +255,7 @@ src/
     auth/              Sign-in, sign-out, session checks
       components/      UI used only by this feature
     entries/           Journal entries: dates, saving, and modules/registry.ts (the sections of a day)
+    settings/          Your settings: time zone, and later modules and mood sharing
   components/ui/       Shared UI used by more than one feature (Button, ...)
   lib/supabase/        Shared Supabase client
   proxy.ts             Runs before each page: refreshes the session, guards routes
