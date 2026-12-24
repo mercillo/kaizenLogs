@@ -1,4 +1,4 @@
-import { isEditableDate } from "@/features/entries/dates";
+import { type JournalDays, isEditableDate } from "@/features/entries/dates";
 import {
   type ModuleType,
   parseBlock,
@@ -12,19 +12,22 @@ export type ValidSave = {
 };
 export type SaveError = { ok: false; error: string };
 
+export const DATE_ERROR =
+  "You can write on any day from when you joined up to today.";
+
 // Checks one section save from the browser before anything touches the
 // database. Inputs are `unknown` because a server action can be called with
 // anything, not just what our form sends.
 export function validateSave(
   input: { date: unknown; type: unknown; data: unknown },
-  timeZone: string,
+  days: JournalDays,
   now: Date = new Date(),
 ): ValidSave | SaveError {
   if (
     typeof input.date !== "string" ||
-    !isEditableDate(input.date, timeZone, now)
+    !isEditableDate(input.date, days, now)
   ) {
-    return { ok: false, error: "You can only write on today or past days." };
+    return { ok: false, error: DATE_ERROR };
   }
   const block = parseBlock(input.type, input.data);
   if (!block.ok) {

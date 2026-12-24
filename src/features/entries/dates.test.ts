@@ -69,20 +69,28 @@ describe("isValidISODate", () => {
 
 describe("isEditableDate", () => {
   const now = new Date("2026-12-19T07:30:00Z"); // Dec 18, 11:30 pm in LA
+  const days = { timeZone: LA, startDate: "2026-12-01" };
 
-  test("today and past days are editable", () => {
-    expect(isEditableDate("2026-12-18", LA, now)).toBe(true);
-    expect(isEditableDate("2026-12-11", LA, now)).toBe(true);
-    expect(isEditableDate("2020-01-01", LA, now)).toBe(true);
+  test("today and past days since the journal started are editable", () => {
+    expect(isEditableDate("2026-12-18", days, now)).toBe(true);
+    expect(isEditableDate("2026-12-11", days, now)).toBe(true);
+    expect(isEditableDate("2026-12-01", days, now)).toBe(true);
+  });
+
+  test("days before the journal started are not", () => {
+    expect(isEditableDate("2026-11-30", days, now)).toBe(false);
+    expect(isEditableDate("2020-01-01", days, now)).toBe(false);
   });
 
   test("tomorrow is not, even when it's already tomorrow in UTC", () => {
-    expect(isEditableDate("2026-12-19", LA, now)).toBe(false);
-    expect(isEditableDate("2026-12-19", "UTC", now)).toBe(true);
+    expect(isEditableDate("2026-12-19", days, now)).toBe(false);
+    expect(
+      isEditableDate("2026-12-19", { ...days, timeZone: "UTC" }, now),
+    ).toBe(true);
   });
 
   test.each(["2026-02-30", "not-a-date"])("rejects invalid %j", (value) => {
-    expect(isEditableDate(value, LA, now)).toBe(false);
+    expect(isEditableDate(value, days, now)).toBe(false);
   });
 });
 

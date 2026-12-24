@@ -190,30 +190,40 @@ No paid plans for now. That means:
   - [ ] `/day/<tomorrow>` and `/day/garbage` show a friendly "can't open this day" message
 
 ### 3.5 Autosave
-- Build: each section saves ~1 second after typing stops, when you leave the field and when the tab is hidden. Each shows *Saving…*, *Saved ✓* or *Couldn't save · retry*.
+- Build: each section is a card (`src/components/ui/card.tsx`) and saves ~0.8 seconds after typing stops, right away when you leave a field or tick a box, and when the tab is hidden or you move to another day. One save at a time per card. Each shows *Saving…*, *Saved ✓* or *Couldn't save · Retry* in its header. The timing logic lives in `src/features/entries/autosave/` with unit tests.
 - Validate:
   - [ ] Type, wait for "Saved ✓", refresh: the text is still there
   - [ ] Checking off a priority saves
   - [ ] DevTools → Network → Offline, then type: you see "Couldn't save · retry". Go back online and retry: it saves
-  - [ ] Type, then close the tab right away and reopen it: the text was saved
+  - [ ] Type, then close the tab right away: the browser asks "Leave site?". Stay, wait for "Saved ✓", then close
   - [ ] Editing a day from last week works
   - [ ] Typing fast doesn't send a request on every keystroke (check the Network tab)
 
-### 3.6 Reflection prompts
+### 3.6 Write limits
+- Build: `supabase/migrations/0002_write_limits.sql`. The database itself refuses: entries dated before the day you joined or after today (a day of slack each way for time zones), more than 20 sections on one day, more than 120 writes a minute per person, and an oversized settings module list. The app applies the same date range in your own time zone (`isEditableDate` with `startDate` from settings), hides "Previous day" on your first day, and turns the database's refusals into readable messages.
+- Why in the database: anyone signed in can call Supabase's API directly with their own session and skip our server action, so limits only in the app protect nothing.
+- **Pause:** walk through the SQL before running it.
+- Test: `npm run limits-check` (dates, sections per day, rate limit, as account A calling the API directly). `rls-check` and `save-check` use today's date now.
+- Validate:
+  - [ ] `limits-check` fails before the migration and passes after it
+  - [ ] `rls-check` and `save-check` still pass
+  - [ ] `/day/<the day before you joined>` shows "Can't open this day"; on your first day there's no "Previous day" link
+
+### 3.7 Reflection prompts
 - Build: `src/features/entries/prompts.ts`, a list of reflection prompts we write ourselves (start with ~60), picked by date and the same for everyone. Add a `prompted` kind in `modules/kinds/` (data + editor + a `case` in `module-editor.tsx`), stored as `{ promptId, prompt, text }`. Each prompt has an `id` that is **never changed or reused**; the prompt text is saved too, so old answers keep their question even if the list changes. The `lesson` module becomes "Reflection" using this kind. A "Different prompt" button. Existing `{ text }` lesson blocks are read as `{ promptId: null, prompt: null, text }`.
 - Test: the same date always gives the same prompt; neighbouring days differ; every prompt is non-empty and unique; a saved prompt still shows after the list changes.
 - Validate:
   - [ ] The prompt shows above the box, and stays the same after a refresh
   - [ ] "Different prompt" changes it, and the new one is what's saved with your answer
 
-### 3.7 Quote of the day
+### 3.8 Quote of the day
 - Build: `src/features/entries/quotes.ts`, a short list of public-domain quotes with **checked** attributions, picked by date. Shown at the top of the day page. Nothing stored.
 - Test: same date → same quote; every quote has text and an author.
 - Validate:
   - [ ] Each quote's attribution has been checked against a reliable source (no "Darwin said…" myths)
 
-### 3.8 How are you feeling?
-- Build: `supabase/migrations/0002_moods.sql`: `daily_moods` (`user_id`, `mood_date`, `mood`, `shared` default false, timestamps), one per user per day, RLS so only you can read and write yours. A mood picker at the top of the day page that saves on tap. Decide the mood list (PLAN decision 12). No sharing yet; that's Phase 6.
+### 3.9 How are you feeling?
+- Build: `supabase/migrations/0003_moods.sql`: `daily_moods` (`user_id`, `mood_date`, `mood`, `shared` default false, timestamps), one per user per day, RLS so only you can read and write yours. A mood picker at the top of the day page that saves on tap. Decide the mood list (PLAN decision 12). No sharing yet; that's Phase 6.
 - **Pause:** walk through the SQL before running it.
 - Test: the mood list is validated on the server, like modules.
 - Validate:
@@ -226,13 +236,29 @@ No paid plans for now. That means:
 
 ## Phase 4 — History
 
-### 4.1 History list
-- Build: `/history` lists your entries, newest first. Each row shows the date and which sections are filled (not the text, so it keeps working after encryption). Each row opens `/day/[date]`.
+### 4.1 Calendar
+- Build: `/history` shows a month calendar. Days you wrote on are marked; tapping a day opens `/day/[date]`. Previous/next month, nothing before the month you joined. Emptying a section deletes its block, so "written" means something is actually there (the marks come from which blocks exist, not their text, so they keep working after encryption).
 - Validate:
-  - [ ] A new account sees a friendly empty state
-  - [ ] Entries are ordered newest first
-  - [ ] Clicking an entry opens that day, editable
-  - [ ] Account B's history doesn't show A's entries
+  - [ ] A new account sees an empty month with a friendly note
+  - [ ] Days with writing are marked; empty days aren't, including a day where everything was deleted again
+  - [ ] Tapping a day opens it, editable
+  - [ ] Account B's calendar doesn't show A's days
+
+### 4.2 Looking back
+- Build: a "Looking back" card on the day page showing what you wrote 1 week, 1 month, 3 months and 1 year earlier, when those days exist: your priorities with their ticks, and your highlights. Each links to that day. Read-only. Loads only those few dates.
+- Test: the earlier dates are right across month ends and leap years (e.g. 1 month before 31 March).
+- Validate:
+  - [ ] With an entry from a week ago, the card shows it with the right ticks
+  - [ ] With no earlier entries, the card doesn't show at all
+
+### 4.3 Stats + streaks
+- Build: on `/history`: current streak, longest streak, days written this month (e.g. 24/31) and priorities done this month. Decide what counts as a "completed" day (PLAN decision 14). The calendar marks completed days differently from days with only some writing.
+- Test: streak maths: today not written yet keeps yesterday's streak alive; a gap resets it; time zone decides the day.
+- Validate:
+  - [ ] Numbers match the calendar for a month you check by hand
+  - [ ] Missing a day resets the current streak but not the longest
+
+**Note for Phase 5:** after encryption the server can't read priorities, so "priorities done" and the looking-back card decrypt in the browser. Streaks and the calendar marks only need dates and which sections exist, so they still work on the server.
 
 **✅ Checkpoint 4:** the plain-text app is complete. Commit. This is the last safe point before encryption changes the data format.
 
@@ -253,7 +279,7 @@ The biggest phase, so it has the most pauses.
 - **Pause:** review this code carefully. It's the core of the privacy promise.
 
 ### 5.2 Migration: keys + ciphertext
-- Build: `0003_encryption.sql` adds `user_keys` with RLS, and replaces `entry_blocks.data` with `ciphertext` + `iv`. Dev data is thrown away (it's test data).
+- Build: `0004_encryption.sql` adds `user_keys` with RLS, and replaces `entry_blocks.data` with `ciphertext` + `iv`. Dev data is thrown away (it's test data).
 - **Pause:** review the SQL, then run it on dev.
 - Validate:
   - [ ] `user_keys` has RLS enabled
@@ -298,7 +324,7 @@ The biggest phase, so it has the most pauses.
 See *Connections & mood* in [PLAN.md](PLAN.md). Only mood is ever shared, never journal content.
 
 ### 6.1 Profiles + usernames
-- Build: `supabase/migrations/0004_social.sql`, part 1: `profiles` with RLS, and a `find_profile(username)` function that returns one exact match only. Pick a username and display name on the first visit to `/people`.
+- Build: `supabase/migrations/0005_social.sql`, part 1: `profiles` with RLS, and a `find_profile(username)` function that returns one exact match only. Pick a username and display name on the first visit to `/people`.
 - **Pause:** walk through the SQL before running it.
 - Test: username rules (lowercase, 3–20, `a–z 0–9 _`, reserved names like `admin` rejected).
 - Validate:
@@ -314,7 +340,7 @@ See *Connections & mood* in [PLAN.md](PLAN.md). Only mood is ever shared, never 
   - [ ] Removing a connection works from either side and isn't announced
 
 ### 6.3 Mood + sharing choice
-- Build: sharing for the `daily_moods` table from 3.8: a read policy for accepted connections when `shared` is true, plus `user_settings.mood_sharing` (`ask` / `always`). The mood picker gets the share choice. With *ask*, it asks "Share with your connections?" after you pick; with *always*, it shares and shows "Shared · unshare". 
+- Build: sharing for the `daily_moods` table from 3.9: a read policy for accepted connections when `shared` is true, plus `user_settings.mood_sharing` (`ask` / `always`). The mood picker gets the share choice. With *ask*, it asks "Share with your connections?" after you pick; with *always*, it shares and shows "Shared · unshare". 
 - Validate:
   - [ ] Picking a mood twice on the same day updates it
   - [ ] *Ask every time* asks; *always share* doesn't; either way you can unshare one day

@@ -41,7 +41,7 @@ A small daily journal inspired by _Chop Wood, Carry Water_: gratitude, reflectio
 | `/unlock` | Signed in | Shown once per device: enter journal passphrase (or set one up on first use; shows the recovery key) |
 | `/today` | Signed in | Redirects to `/day/<today in your time zone>` |
 | `/day/[date]` | Signed in | One day's entry. Any past day or today is editable; future dates are refused. Autosaves |
-| `/history` | Signed in | Past entries, newest first; each opens `/day/[date]` |
+| `/history` | Signed in | Month calendar with written days marked, streaks and stats; each day opens `/day/[date]` |
 | `/people` | Signed in | Today's moods from your connections, plus requests to accept and a box to connect by exact username. Asks you to pick a username on first visit |
 | `/settings` | Signed in | Username and display name, mood sharing (*ask every time* or *always share*), time zone, sign out, **delete account** (type "delete" to confirm; removes every row via cascade) |
 | `/privacy` | Everyone | Privacy policy: what's encrypted, what the server and your connections can see, what happens if you lose your passphrase |
@@ -82,7 +82,7 @@ Every module is built from a **kind**: a reusable data shape plus its editor. Ea
 | `checklist` | `{ items: { text, done }[] }` | Rows with a tick box |
 | `list` | `{ items: string[] }` | Rows of text |
 | `text` | `{ text }` | One text box |
-| `prompted` (3.6) | `{ promptId, prompt, text }` | The day's prompt above a text box |
+| `prompted` (3.7) | `{ promptId, prompt, text }` | The day's prompt above a text box |
 
 | Module | Kind | Notes |
 |---|---|---|
@@ -91,7 +91,7 @@ Every module is built from a **kind**: a reusable data shape plus its editor. Ea
 | `affirmation` | text | |
 | `highlights` | list, up to 3 | |
 | `learned` | text | |
-| `lesson` | prompted (from 3.6) | Shown as **"Reflection"**: answers the day's prompt, e.g. "Name a childhood memory you really enjoyed." The prompt is saved with the answer |
+| `lesson` | prompted (from 3.7) | Shown as **"Reflection"**: answers the day's prompt, e.g. "Name a childhood memory you really enjoyed." The prompt is saved with the answer |
 
 ```ts
 // src/features/entries/modules/registry.ts
@@ -148,6 +148,7 @@ Supabase already has a users table (`auth.users`). The app adds:
 
 - **One entry per user per day:** saving again updates it.
 - **Row Level Security (RLS)** on every table: the database only returns your own rows. This works because queries run as the signed-in user, not with a secret key.
+- **Write limits in the database** (migration 0002): entries only from the day you joined to today, at most 20 sections a day, at most 120 writes a minute per person. They're triggers, not app code, because anyone signed in can call Supabase's API directly and skip our server. The counters live in a `private` schema the API doesn't expose.
 
 ### Privacy & encryption
 
@@ -199,7 +200,7 @@ type in a section → ~1s after typing stops (or on leaving the field / closing 
 - **Removing a connection is silent.** The other person isn't notified and loses access straight away.
 - Mood is **not encrypted**, since connections must read it. The journal stays encrypted. `/privacy` says this plainly.
 
-**Tables** (`daily_moods` arrives in migration 0002 in Phase 3, private only; the rest in migration 0004)
+**Tables** (`daily_moods` arrives in migration 0003 in Phase 3, private only; the rest in migration 0005)
 
 | Table | Columns | Who can read it (RLS) |
 |---|---|---|
@@ -230,17 +231,18 @@ Not planned yet; these rules keep the door open.
 |---|---|---|---|
 | 1 | ~~What you write each day~~ | **Decided:** modular blocks with a default template (see Modules) | |
 | 2 | ~~Login method~~ | **Decided:** Google + email/password | |
-| 3 | ~~Must-haves for v1~~ | **Decided:** nothing beyond this plan; streaks, goals etc. come after v1 | |
+| 3 | ~~Must-haves for v1~~ | **Decided:** this plan, plus (2026-12-24) a calendar, looking back and streaks in Phase 4; badges and rewards after v1 | |
 | 4 | ~~Time zone for "today"~~ | **Decided:** per user, detected from the browser; `entry_date` is never converted | |
-| 5 | ~~Editing past days~~ | **Decided:** any past day or today; no future days | |
+| 5 | ~~Editing past days~~ | **Decided:** any day from the day you joined up to today; no future days. Enforced in the database too (2026-12-24) | |
 | 6 | ~~How long the journal stays unlocked~~ | **Decided:** passphrase once per device, then remembered until sign-out | |
 | 7 | ~~Saving~~ | **Decided:** autosave per section, with a status on each | |
 | 8 | ~~Deleting your account~~ | **Decided:** delete button in v1 (`/settings`); all rows cascade from `auth.users` | |
 | 9 | ~~Privacy policy page~~ | **Decided:** `/privacy` before prod; explains the encryption promise | |
 | 10 | ~~How people connect~~ | **Decided (2026-12-24):** both must accept; find by exact username only | |
 | 11 | ~~Sharing mood~~ | **Decided (2026-12-24):** choose each day; setting for *ask every time* or *always share*; only mood is shared | |
-| 12 | Mood list | Draft list above, or your own | Decide at 3.8 |
+| 12 | Mood list | Draft list above, or your own | Decide at 3.9 |
 | 13 | Blocking | Removing is enough for v1, or add block so a removed person can't send a new request | Decide at 6.2 |
+| 14 | What counts as a completed day | Wrote anything / every priority ticked / every section filled | Decide at 4.3 |
 
 Decisions 12 and 13 are still open; they don't block anything before Phase 6.
 
@@ -256,7 +258,7 @@ Each one ends with something you can run, plus a check that it works.
 | 1 | **Login** | `/login`, callback, `proxy.ts`, sign out (copied from the old version); then sign-up, email confirmation, forgot/reset password | You can sign in and out locally with Google and with email | OAuth flow, session cookies, protecting routes, email auth flows |
 | 2 | **Database** | `entries`, `entry_blocks`, `user_settings` + RLS (walked through together before running) | A second account can't see your rows | Tables, unique constraints, RLS policies |
 | 3 | **Today page** | Module registry, form, Zod, server action, save + edit (plain `data jsonb`, dev only) | Entry saves and survives a refresh | Server actions, validation on both sides |
-| 4 | **History page** | List of past entries | Past days show, newest first | Querying + ordering, empty states |
+| 4 | **History** | Calendar, looking back (1 week / 1 month / 3 months / 1 year ago), streaks and stats | Past days show on the calendar; streaks match by hand | Date maths, aggregating, empty states |
 | 5 | **Encryption** | `user_keys`, passphrase setup, unlock, encrypt/decrypt blocks, recovery key | DB shows only ciphertext; entries open on a second browser with the passphrase | Web Crypto, key derivation, key wrapping |
 | 6 | **Connections & mood** | `profiles`, `connections`, `daily_moods` + RLS, username, requests, mood picker with share choice, `/people` feed | A connection sees your shared mood; a stranger, a pending request and an unshared day see nothing | RLS across users, security-definer functions, privacy by design |
 | 7 | **Deploy** | `/settings` (delete account), `/privacy`, prod Supabase project, email sender (SMTP) | Works on the live URL with Google and email sign-in; deleting a test account leaves no rows | Env vars per environment, OAuth redirect URLs for prod |

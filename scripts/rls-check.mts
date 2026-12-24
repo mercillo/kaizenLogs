@@ -2,7 +2,7 @@
 //
 // Signs in as two test accounts (A and B) with the publishable key, exactly
 // like the app does, then has B try to read, change and delete A's rows.
-// Uses a fixed test date and cleans up after itself.
+// Uses today's date (UTC) and cleans up after itself.
 //
 // Run: npm run rls-check
 // Needs in .env.local (never commit these):
@@ -10,7 +10,9 @@
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-const TEST_DATE = "2000-01-01";
+// Today in UTC: the database only accepts entries from the day the account
+// was created onwards (migration 0002), so a fixed old date won't do.
+const TEST_DATE = new Date().toISOString().slice(0, 10);
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -178,7 +180,7 @@ async function main() {
 
     const bInsert = await b.client
       .from("entries")
-      .insert({ user_id: a.userId, entry_date: "2000-01-02" });
+      .insert({ user_id: a.userId, entry_date: TEST_DATE });
     check(
       "B inserting an entry as A is rejected",
       !!bInsert.error,

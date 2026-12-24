@@ -36,14 +36,23 @@ export function todayIn(timeZone: string, now: Date = new Date()): string {
   }).format(now);
 }
 
-// Any real date up to and including today in the person's time zone.
-// YYYY-MM-DD strings sort the same way as the dates they name.
+// What decides which days someone can write on: their time zone (for
+// "today") and the day their journal starts (the day they joined).
+export type JournalDays = { timeZone: string; startDate: string };
+
+// Any real date from the start of their journal to today in their time zone.
+// YYYY-MM-DD strings sort the same way as the dates they name. The database
+// enforces the same range (a day looser each way, for time zones).
 export function isEditableDate(
   value: string,
-  timeZone: string,
+  { timeZone, startDate }: JournalDays,
   now: Date = new Date(),
 ): boolean {
-  return isValidISODate(value) && value <= todayIn(timeZone, now);
+  return (
+    isValidISODate(value) &&
+    value >= startDate &&
+    value <= todayIn(timeZone, now)
+  );
 }
 
 // Moves a YYYY-MM-DD date by whole days: shiftDate("2026-03-01", -1) is

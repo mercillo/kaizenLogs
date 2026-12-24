@@ -39,7 +39,7 @@ async function Day({ date }: { date: string }) {
   }
 
   const today = todayIn(settings.timeZone);
-  if (!isEditableDate(date, settings.timeZone)) {
+  if (!isEditableDate(date, settings)) {
     return <CantOpenDay />;
   }
 
@@ -59,7 +59,7 @@ async function Day({ date }: { date: string }) {
         {date === today && (
           <p className="text-foreground/70">{formatEntryDate(date)}</p>
         )}
-        <DayNav date={date} today={today} />
+        <DayNav date={date} today={today} startDate={settings.startDate} />
       </header>
 
       {sections.map((type) => (
@@ -74,13 +74,27 @@ async function Day({ date }: { date: string }) {
   );
 }
 
-function DayNav({ date, today }: { date: string; today: string }) {
+function DayNav({
+  date,
+  today,
+  startDate,
+}: {
+  date: string;
+  today: string;
+  startDate: string;
+}) {
   const linkStyles = "text-sm font-medium underline underline-offset-4";
+  // Keeps the links in place when one is hidden.
+  const spacer = <span aria-hidden="true" className="w-24" />;
   return (
     <nav aria-label="Days" className="flex items-center justify-between gap-3">
-      <Link href={`/day/${shiftDate(date, -1)}`} className={linkStyles}>
-        ← Previous day
-      </Link>
+      {date > startDate ? (
+        <Link href={`/day/${shiftDate(date, -1)}`} className={linkStyles}>
+          ← Previous day
+        </Link>
+      ) : (
+        spacer
+      )}
       {date !== today && (
         <Link href="/today" className={linkStyles}>
           Today
@@ -91,7 +105,7 @@ function DayNav({ date, today }: { date: string; today: string }) {
           Next day →
         </Link>
       ) : (
-        <span aria-hidden="true" className="w-24" />
+        spacer
       )}
     </nav>
   );
@@ -104,8 +118,8 @@ function CantOpenDay() {
         Can&apos;t open this day
       </h1>
       <p className="text-foreground/70">
-        You can write on today or any day before it. This one is in the future,
-        or isn&apos;t a real date.
+        You can write on any day from when you joined up to today. This one is
+        before that, in the future, or isn&apos;t a real date.
       </p>
       <Link href="/today" className={buttonStyles("primary")}>
         Go to today

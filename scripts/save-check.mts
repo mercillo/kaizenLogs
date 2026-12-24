@@ -1,5 +1,5 @@
 // Runs the real save code (upsertBlock) against the dev database as test
-// account A, and shows what lands in the tables. Uses a fixed test date and
+// account A, and shows what lands in the tables. Uses today's date and
 // cleans up after itself.
 //
 // Run: npm run save-check
@@ -9,7 +9,9 @@ import { createClient } from "@supabase/supabase-js";
 import { parseBlock } from "../src/features/entries/modules/registry.ts";
 import { upsertBlock as rawUpsert } from "../src/features/entries/queries.ts";
 
-const TEST_DATE = "2000-01-03";
+// Today in UTC: the database only accepts entries from the day the account
+// was created onwards (migration 0002), so a fixed old date won't do.
+const TEST_DATE = new Date().toISOString().slice(0, 10);
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
