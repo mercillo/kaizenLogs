@@ -54,6 +54,7 @@ async function removeTestEntry(client: SupabaseClient) {
   // Blocks go with it (on delete cascade).
   await client.from("entries").delete().eq("entry_date", TEST_DATE);
   await client.from("daily_moods").delete().eq("mood_date", TEST_DATE);
+  await client.from("entries").delete().neq("period", "day");
 }
 
 async function main() {
@@ -205,6 +206,24 @@ async function main() {
       "A second entry for the same day is rejected",
       duplicate.error?.code === "23505",
       duplicate.error?.code,
+    );
+
+    // --- Months, quarters, years (migration 0004) ------------------------
+    const year = await a.client
+      .from("entries")
+      .insert({ period: "year", entry_date: `${TEST_DATE.slice(0, 4)}-01-01` })
+      .select("id")
+      .single();
+    check("A creates a year entry", !year.error, year.error?.message);
+    const bYear = await b.client
+      .from("entries")
+      .select("id")
+      .eq("period", "year")
+      .eq("user_id", a.userId);
+    check(
+      "B can't see A's year entry",
+      bYear.data?.length === 0,
+      bYear.error?.message,
     );
 
     // --- Moods (migration 0003) -----------------------------------------

@@ -8,6 +8,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { parseBlock } from "../src/features/entries/modules/registry.ts";
 import {
+  getBlocksForDates,
   saveSection,
   upsertBlock as rawUpsert,
 } from "../src/features/entries/queries.ts";
@@ -99,6 +100,20 @@ async function main() {
       "A second section adds a second block to the same entry",
       third.entries.length === 1 && third.blocks.length === 2,
       third.blocks.map((block) => block.type).join(", "),
+    );
+
+    // Loading several days at once (Looking back, step 4.2) returns only the
+    // sections asked for, and leaves out days with none.
+    const several = await getBlocksForDates(
+      supabase,
+      [TEST_DATE, "2000-01-01"],
+      ["grateful"],
+    );
+    check(
+      "Loading several days returns only the chosen sections",
+      JSON.stringify(several) ===
+        JSON.stringify({ [TEST_DATE]: { grateful: { items: ["second"] } } }),
+      JSON.stringify(several),
     );
 
     // Emptying a section removes its block (step 4.1), so the day only

@@ -15,6 +15,12 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           </Link>
           <nav aria-label="Main" className="flex items-center gap-4">
             <Link
+              href="/goals"
+              className="text-sm font-medium underline-offset-4 hover:underline"
+            >
+              Goals
+            </Link>
+            <Link
               href="/history"
               className="text-sm font-medium underline-offset-4 hover:underline"
             >

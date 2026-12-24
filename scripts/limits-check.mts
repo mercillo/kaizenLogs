@@ -35,6 +35,8 @@ async function insertEntry(date: string) {
 
 async function cleanup() {
   await supabase.from("daily_moods").delete().eq("mood_date", "2000-01-01");
+  // Year and month entries this check may have made.
+  await supabase.from("entries").delete().neq("period", "day");
   await supabase
     .from("entries")
     .delete()
@@ -66,6 +68,40 @@ async function main() {
     const today = await insertEntry(TODAY);
     check("Today is allowed", !today.error, today.error?.code);
     const entryId = today.data?.[0]?.id as string;
+
+    // Months, quarters and years (migration 0004): from the one you joined
+    // in up to the next one, dated their first day.
+    const thisYear = Number(TODAY.slice(0, 4));
+    const yearEntry = (year: number) =>
+      supabase
+        .from("entries")
+        .insert({ period: "year", entry_date: `${year}-01-01` });
+    const lastYear = await yearEntry(thisYear - 1);
+    check(
+      "A year before the account existed is refused",
+      lastYear.error?.code === "23514",
+      lastYear.error?.code ?? "saved",
+    );
+    const nextYear = await yearEntry(thisYear + 1);
+    check(
+      "Next year is allowed (plan ahead)",
+      !nextYear.error,
+      nextYear.error?.code,
+    );
+    const yearAfter = await yearEntry(thisYear + 2);
+    check(
+      "The year after next is refused",
+      yearAfter.error?.code === "23514",
+      yearAfter.error?.code ?? "saved",
+    );
+    const midMonth = await supabase
+      .from("entries")
+      .insert({ period: "month", entry_date: `${TODAY.slice(0, 7)}-15` });
+    check(
+      "A month entry not dated the 1st is refused",
+      midMonth.error?.code === "23514",
+      midMonth.error?.code ?? "saved",
+    );
 
     const oldMood = await supabase
       .from("daily_moods")

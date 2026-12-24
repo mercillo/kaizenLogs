@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Period } from "@/features/entries/dates";
 import {
   type ModuleType,
   modules,
@@ -7,23 +8,26 @@ import {
 
 // Database calls for entries. They take the Supabase client as an argument,
 // always one signed in as the user, so RLS applies to every query.
+// Since migration 0004 a date can have a day, month, quarter and year entry,
+// so every query says which period it means. Most are about days.
 
-// Saves one section of a day. Creates the day's entry first if needed.
-// Saving the same section again updates it (one block per type per day).
+// Saves one section of a day (or of a month, quarter or year). Creates the
+// entry first if needed. Saving the same section again updates it.
 export async function upsertBlock(
   supabase: SupabaseClient,
   userId: string,
   date: string,
-  type: ModuleType,
+  type: string,
   data: unknown,
+  period: Period = "day",
 ): Promise<void> {
   // Upserting the entry also touches its updated_at, so the day shows as
   // edited whenever any section changes.
   const entry = await supabase
     .from("entries")
     .upsert(
-      { user_id: userId, entry_date: date },
-      { onConflict: "user_id,entry_date" },
+      { user_id: userId, period, entry_date: date },
+      { onConflict: "user_id,period,entry_date" },
     )
     .select("id")
     .single<{ id: string }>();
@@ -59,11 +63,13 @@ export async function saveSection(
 export async function deleteBlock(
   supabase: SupabaseClient,
   date: string,
-  type: ModuleType,
+  type: string,
+  period: Period = "day",
 ): Promise<void> {
   const entry = await supabase
     .from("entries")
     .select("id")
+    .eq("period", period)
     .eq("entry_date", date)
     .maybeSingle<{ id: string }>();
   if (entry.error) throw entry.error;
@@ -86,6 +92,7 @@ export async function getWrittenDays(
   const { data, error } = await supabase
     .from("entries")
     .select("entry_date, entry_blocks(type)")
+    .eq("period", "day")
     .gte("entry_date", from)
     .lte("entry_date", to)
     .returns<{ entry_date: string; entry_blocks: { type: string }[] }[]>();
@@ -107,6 +114,7 @@ export async function getBlocksForDate(
   const entry = await supabase
     .from("entries")
     .select("id")
+    .eq("period", "day")
     .eq("entry_date", date)
     .maybeSingle<{ id: string }>();
   if (entry.error) throw entry.error;
@@ -123,6 +131,66 @@ export async function getBlocksForDate(
   for (const block of blocks.data) {
     const parsed = parseBlock(block.type, block.data);
     if (parsed.ok) result[parsed.type] = parsed.data;
+  }
+  return result;
+}
+
+// Chosen sections for several days at once, keyed by date then module type.
+// Days with none of those sections are left out.
+export async function getBlocksForDates(
+  supabase: SupabaseClient,
+  dates: string[],
+  types: ModuleType[],
+): Promise<Record<string, Partial<Record<ModuleType, unknown>>>> {
+  const { data, error } = await supabase
+    .from("entries")
+    .select("entry_date, entry_blocks(type, data)")
+    .eq("period", "day")
+    .in("entry_date", dates)
+    .in("entry_blocks.type", types)
+    .returns<
+      { entry_date: string; entry_blocks: { type: string; data: unknown }[] }[]
+    >();
+  if (error) throw error;
+
+  const result: Record<string, Partial<Record<ModuleType, unknown>>> = {};
+  for (const entry of data) {
+    for (const block of entry.entry_blocks) {
+      const parsed = parseBlock(block.type, block.data);
+      if (!parsed.ok) continue;
+      result[entry.entry_date] ??= {};
+      result[entry.entry_date][parsed.type] = parsed.data;
+    }
+  }
+  return result;
+}
+
+// All saved sections for several periods, keyed by "period:date" then by
+// section type, unchecked: the caller parses them with its own registry.
+export async function getPeriodBlocks(
+  supabase: SupabaseClient,
+  periods: { period: Period; date: string }[],
+): Promise<Record<string, Record<string, unknown>>> {
+  const { data, error } = await supabase
+    .from("entries")
+    .select("period, entry_date, entry_blocks(type, data)")
+    .in("period", [...new Set(periods.map((p) => p.period))])
+    .in("entry_date", [...new Set(periods.map((p) => p.date))])
+    .returns<
+      {
+        period: Period;
+        entry_date: string;
+        entry_blocks: { type: string; data: unknown }[];
+      }[]
+    >();
+  if (error) throw error;
+
+  const result: Record<string, Record<string, unknown>> = {};
+  for (const entry of data) {
+    const key = `${entry.period}:${entry.entry_date}`;
+    result[key] = Object.fromEntries(
+      entry.entry_blocks.map((block) => [block.type, block.data]),
+    );
   }
   return result;
 }

@@ -253,37 +253,44 @@ No paid plans for now. That means:
   - [ ] With an entry from a week ago, the card shows it with the right ticks
   - [ ] With no earlier entries, the card doesn't show at all
 
-### 4.3 Stats + streaks
-- Build: on `/history`: current streak, longest streak, days written this month (e.g. 24/31) and priorities done this month. Decide what counts as a "completed" day (PLAN decision 14). The calendar marks completed days differently from days with only some writing.
+### 4.3 Months, quarters and years (migration 0004)
+- Build: `supabase/migrations/0004_periods.sql`: `entries.period` (`day` / `month` / `quarter` / `year`, default `day`), the unique rule becomes `(user_id, period, entry_date)`, and a check that a month, quarter or year entry is dated its first day (quarters start 1 Jan, 1 Apr, 1 Jul, 1 Oct). The date limit from 0002 learns periods: from the period you joined up to the *next* period, so goals can be set ahead (e.g. next year's in December). All day queries filter on `period = 'day'`.
+- **Pause:** walk through the SQL before running it.
+- Test: `rls-check` (B can't see A's goals) and `limits-check` (a year before you joined is refused; next year is allowed; the year after isn't; a month entry dated the 15th is refused).
+- Validate:
+  - [ ] All existing days still load and save
+  - [ ] `rls-check`, `limits-check`, `save-check` pass
+
+### 4.4 Goals page
+- Build: a `goals` kind (`{ items: [{ id, text, status, due }] }`; status *not started* / *in progress* / *done* / *dropped*; `due` an optional date; ids from `crypto.randomUUID()`), and a `review` text block for each period. `/goals` shows this year, this quarter and this month as collapsible cards (up to 10, 5 and 5 goals), each with its goals, due dates ("due in 12 days", "overdue"; no date means the end of the period) and a "How did it go?" review box you can fill in any time. Previous/next to move between periods, from the period you joined up to the next one. A "Goals" link in the header.
+- Test: goal ids survive rewording and reordering; statuses and due dates are validated; quarter maths (which quarter a date is in, first and last day); bad `?year=` / `?quarter=` / `?month=` values are refused.
+- Validate:
+  - [ ] Set three goals for 2027, two for Q1 and two for January, with one due date; refresh; change a status; reorder
+  - [ ] In December, next year, quarter and month are open; the ones after aren't
+  - [ ] Collapsing a card stays collapsed after a refresh
+
+### 4.5 Goals on the day page + end-of-period review
+- Build: a collapsed "Your goals" card on the day page: this year's, quarter's and month's goals with status and due date, read-only, with an "Edit goals" link. In the last 3 days of a month, quarter or year and the first 3 days of the next, a review card on the day page, e.g. "January in review": that period's goals with their statuses to update, its "How did it go?" box, and a link to set the next period's goals. (Reviewing on `/goals` works any time too.)
+- Test: which reviews show on which days (end of March shows month *and* quarter; 31 December shows month, quarter and year; 2 January still shows them; 10 January shows none).
+- Validate:
+  - [ ] Opening `/day/<last day of a month>` shows the month's review card; updating a status there shows on `/goals`
+  - [ ] The goals card is collapsed by default and doesn't crowd the page
+
+### 4.6 Link a priority to a goal (optional)
+- Build: each priority row gets a small "Goal" picker listing this month's, quarter's and year's goals (or none). Stored as an optional `goalId` on the checklist item. `/goals` shows "worked on N days" per goal, counted from linked priorities.
+- Test: a priority without a goal saves exactly as before; a link to a goal that was later removed shows as unlinked, not an error.
+- Validate:
+  - [ ] Link a priority today and one yesterday to the same goal: the goals page says 2 days
+  - [ ] Unlinking drops the count
+
+### 4.7 Stats + streaks
+- Build: on `/history`: current streak, longest streak, days written this month (e.g. 24/31) and priorities done this month. Decide what counts as a "completed" day (PLAN decision 14). Also count goals done this month and year. The calendar marks completed days differently from days with only some writing.
 - Test: streak maths: today not written yet keeps yesterday's streak alive; a gap resets it; time zone decides the day.
 - Validate:
   - [ ] Numbers match the calendar for a month you check by hand
   - [ ] Missing a day resets the current streak but not the longest
 
-### 4.4 Months and years (migration 0004)
-- Build: `supabase/migrations/0004_periods.sql`: `entries.period` (`day` / `month` / `year`, default `day`), with the unique rule becoming `(user_id, period, entry_date)` and a check that month and year entries are dated the 1st (of the month, or of January). The date limit from 0002 compares month and year entries against the month or year you joined, and allows next month and next year so goals can be set ahead. Day queries (day page, calendar, looking back) filter on `period = 'day'`.
-- **Pause:** walk through the SQL before running it.
-- Test: `rls-check` and `limits-check` cover month and year entries (B can't see A's goals; a year before you joined is refused; next year is allowed, the one after isn't).
-- Validate:
-  - [ ] All existing days still load and save
-  - [ ] `rls-check`, `limits-check`, `save-check` pass
-
-### 4.5 Yearly and monthly goals
-- Build: a `goals` kind in `modules/kinds/` (`{ items: [{ id, text, status }] }`, status *not started* / *in progress* / *done* / *dropped*, ids made with `crypto.randomUUID()`), registered for the `month` and `year` periods (up to 5 and 10 goals). Pages `/year/[year]` and `/month/[month]` with the same cards and autosave as days, previous/next links, and nothing before the month or year you joined. A collapsed "This month and this year" card on the day page.
-- Test: goal ids survive rewording and reordering; statuses are validated; month and year URLs are parsed safely (`/month/2027-13` and `/year/abc` are refused).
-- Validate:
-  - [ ] Add three goals for this year and two for this month; refresh; change a status; reorder
-  - [ ] Next year's page is open in December; the year after isn't
-  - [ ] The day page shows them, collapsed
-
-### 4.6 Link a priority to a goal (optional)
-- Build: each priority row gets a small "Goal" picker listing this month's and this year's goals (or none). Stored as an optional `goalId` on the checklist item. The goal pages show "worked on N days" per goal, counted from linked priorities.
-- Test: a priority without a goal still saves exactly as before; a link to a goal that was later deleted shows as unlinked, not an error.
-- Validate:
-  - [ ] Link a priority today and one yesterday to the same goal: the goal page says 2 days
-  - [ ] Unlinking drops the count
-
-**Note for Phase 5:** after encryption the server can't read priorities or goals, so "priorities done", the looking-back card, goal texts and the "worked on N days" counts decrypt in the browser. Streaks and the calendar marks only need dates and which sections exist, so they still work on the server.
+**Note for Phase 5:** after encryption the server can't read priorities or goals, so "priorities done", the looking-back card, goals, reviews and the "worked on N days" counts decrypt in the browser. Streaks and the calendar marks only need dates and which sections exist, so they still work on the server.
 
 **✅ Checkpoint 4:** the plain-text app is complete. Commit. This is the last safe point before encryption changes the data format.
 
@@ -407,6 +414,7 @@ See *Connections & mood* in [PLAN.md](PLAN.md). Only mood is ever shared, never 
 
 ### 7.3 Production setup
 - Build: create the **prod** Supabase project (free, the second slot) and run every migration in `supabase/migrations/`, in order. Enable Google sign-in and set prod URL config. Set up a free-tier email sender (e.g. Resend) as Supabase SMTP. Switch Vercel's **Production** env vars to prod and redeploy. Local stays on dev.
+- From now on, migrations reach prod while the old code is still live, so make each one safe for the code before it: add new columns and rules first, ship the code that uses them, and remove old ones in a later migration ("expand, then contract"). Until now dev was shared with the live site, so 0004 briefly broke saving there.
 - Validate:
   - [ ] Two-factor login is on for GitHub, Vercel, Supabase and Google Cloud
   - [ ] Vercel **Production** env vars point at prod; local `.env.local` still points at dev

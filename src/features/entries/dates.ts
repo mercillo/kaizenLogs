@@ -141,3 +141,16 @@ export function formatMonth(month: string): string {
     year: "numeric",
   }).format(new Date(`${month}-15T12:00:00Z`));
 }
+
+// The same day `months` months away, moved back to the month's last day if
+// that month is shorter: 1 month before 2027-03-31 is 2027-02-28.
+export function shiftMonthsClamped(isoDate: string, months: number): string {
+  const month = shiftMonth(monthOf(isoDate), months);
+  const lastDay = monthDays(month).length;
+  const day = Math.min(Number(isoDate.slice(8)), lastDay);
+  return `${month}-${String(day).padStart(2, "0")}`;
+}
+
+// What an entry covers (migration 0004). Month, quarter and year entries
+// are dated their first day.
+export type Period = "day" | "month" | "quarter" | "year";
