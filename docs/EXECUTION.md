@@ -180,7 +180,7 @@ No paid plans for now. That means:
 - Build: `saveBlock(date, type, data)`. It checks you're signed in, checks the date, runs Zod, upserts the entry and then upserts that one block.
 - Test: unit tests for the checks (bad date, bad type, bad data → error, nothing saved).
 - Validate:
-  - [ ] Saving the same block twice updates it; it doesn't create a duplicate (check the Table Editor)
+  - [x] Saving the same block twice updates it; it doesn't create a duplicate (check the Table Editor)
 
 ### 3.4 `/day/[date]` + `/today`
 - Build: the page renders the enabled modules in order and fills in saved blocks. `/today` redirects to today's date.
