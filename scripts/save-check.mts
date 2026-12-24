@@ -7,7 +7,11 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { parseBlock } from "../src/features/entries/modules/registry.ts";
-import { upsertBlock as rawUpsert } from "../src/features/entries/queries.ts";
+import {
+  getBlocksForDates,
+  saveSection,
+  upsertBlock as rawUpsert,
+} from "../src/features/entries/queries.ts";
 
 // Today in UTC: the database only accepts entries from the day the account
 // was created onwards (migration 0002), so a fixed old date won't do.
@@ -96,6 +100,30 @@ async function main() {
       "A second section adds a second block to the same entry",
       third.entries.length === 1 && third.blocks.length === 2,
       third.blocks.map((block) => block.type).join(", "),
+    );
+
+    // Loading several days at once (Looking back, step 4.2) returns only the
+    // sections asked for, and leaves out days with none.
+    const several = await getBlocksForDates(
+      supabase,
+      [TEST_DATE, "2000-01-01"],
+      ["grateful"],
+    );
+    check(
+      "Loading several days returns only the chosen sections",
+      JSON.stringify(several) ===
+        JSON.stringify({ [TEST_DATE]: { grateful: { items: ["second"] } } }),
+      JSON.stringify(several),
+    );
+
+    // Emptying a section removes its block (step 4.1), so the day only
+    // counts as written when something is there.
+    await saveSection(supabase, userId, TEST_DATE, "affirmation", { text: "" });
+    const fourth = await readTestDay();
+    check(
+      "Saving an emptied section removes its block",
+      fourth.blocks.length === 1 && fourth.blocks[0].type === "grateful",
+      fourth.blocks.map((block) => block.type).join(", "),
     );
   } finally {
     await supabase.from("entries").delete().eq("entry_date", TEST_DATE);

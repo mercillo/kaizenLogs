@@ -25,6 +25,8 @@ export function prompted(
   });
   const empty: PromptedData = { promptId: null, prompt: null, text: "" };
 
+  const read = reader(schema, empty);
+
   return {
     kind: "prompted" as const,
     label: options.label,
@@ -33,6 +35,9 @@ export function prompted(
     prompts: options.prompts,
     schema,
     empty,
-    read: reader(schema, empty),
+    read,
+    // Nothing worth keeping (a prompt alone doesn't count): saving this
+    // deletes the section's block.
+    isEmpty: (data: unknown) => read(data).text === "",
   };
 }

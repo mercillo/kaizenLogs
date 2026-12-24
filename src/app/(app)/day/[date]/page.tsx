@@ -12,7 +12,15 @@ import {
 import { QuoteOfTheDay } from "@/features/entries/components/quote-of-the-day";
 import { SectionEditor } from "@/features/entries/components/section-editor";
 import { isModuleType, modules } from "@/features/entries/modules/registry";
-import { getBlocksForDate } from "@/features/entries/queries";
+import {
+  getBlocksForDate,
+  getBlocksForDates,
+} from "@/features/entries/queries";
+import {
+  type LookBackDay,
+  LookingBack,
+} from "@/features/history/components/looking-back";
+import { lookBackDates } from "@/features/history/looking-back";
 import { MoodPicker } from "@/features/moods/components/mood-picker";
 import { getMoodForDate } from "@/features/moods/queries";
 import { getMySettings } from "@/features/settings/queries";
@@ -47,10 +55,20 @@ async function Day({ date }: { date: string }) {
   }
 
   const supabase = await createClient();
-  const [blocks, mood] = await Promise.all([
+  const earlier = lookBackDates(date);
+  const [blocks, mood, earlierBlocks] = await Promise.all([
     getBlocksForDate(supabase, date),
     getMoodForDate(supabase, date),
+    getBlocksForDates(
+      supabase,
+      earlier.map((day) => day.date),
+      ["priority", "highlights"],
+    ),
   ]);
+  // getBlocksForDates already checked each section against its shape.
+  const lookBack = earlier.map(
+    (day) => ({ ...day, ...earlierBlocks[day.date] }) as LookBackDay,
+  );
   // Your modules in your order. A retired module only shows on days that
   // already have it.
   const sections = settings.modules
@@ -81,6 +99,8 @@ async function Day({ date }: { date: string }) {
           initial={blocks[type]}
         />
       ))}
+
+      <LookingBack days={lookBack} />
     </>
   );
 }

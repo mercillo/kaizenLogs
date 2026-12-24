@@ -13,7 +13,21 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           <Link href="/today" className="font-semibold tracking-tight">
             KaizenLogs
           </Link>
-          <SignOutButton className="h-10 px-4 text-sm" />
+          <nav aria-label="Main" className="flex items-center gap-4">
+            <Link
+              href="/goals"
+              className="text-sm font-medium underline-offset-4 hover:underline"
+            >
+              Goals
+            </Link>
+            <Link
+              href="/history"
+              className="text-sm font-medium underline-offset-4 hover:underline"
+            >
+              History
+            </Link>
+            <SignOutButton className="h-10 px-4 text-sm" />
+          </nav>
         </div>
       </header>
       {children}

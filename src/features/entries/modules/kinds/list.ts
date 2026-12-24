@@ -29,6 +29,8 @@ export function list(
     }));
   const empty: ListData = { items: [] };
 
+  const read = reader(schema, empty);
+
   return {
     kind: "list" as const,
     label: options.label,
@@ -37,6 +39,8 @@ export function list(
     maxLength,
     schema,
     empty,
-    read: reader(schema, empty),
+    read,
+    // Nothing worth keeping: saving this deletes the section's block.
+    isEmpty: (data: unknown) => read(data).items.length === 0,
   };
 }
