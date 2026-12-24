@@ -2,7 +2,7 @@
 
 **Status:** plan settled (2026-12-18). Next: Milestone 0. Step-by-step build order with checks: [EXECUTION.md](EXECUTION.md).
 
-A small daily journal inspired by _Chop Wood, Carry Water_: gratitude, reflection and getting a little better each day.
+A small daily journal inspired by _Chop Wood, Carry Water_: gratitude, reflection and getting a little better each day. Plus a tiny social layer: connect with people you know and see how they feel today, so you can reach out in real life.
 
 **Why a rebuild:** the first attempt (now `kaizenlogsOld`) planned 12 tables, versioned templates, presets, admin roles, an AI prompt, streak rules and Docker, across 9 milestones. It stalled at the database step. This version ships something small that works, then adds one feature at a time.
 
@@ -25,8 +25,8 @@ A small daily journal inspired by _Chop Wood, Carry Water_: gratitude, reflectio
 
 ## Version 1 scope
 
-**In:** sign in (Google or email), write and edit any day's entry from the default modules, autosave, see past entries, end-to-end encryption, delete account, privacy page, sign out.
-**Out, for now:** choosing/reordering modules (the `user_settings` column exists, but no UI), user-made modules, streaks, goals, AI prompts, admin roles, export, dark mode.
+**In:** sign in (Google or email), write and edit any day's entry from the default modules, autosave, see past entries, end-to-end encryption, **usernames, connections and a mood feed**, delete account, privacy page, sign out.
+**Out, for now:** choosing/reordering modules (the `user_settings` column exists, but no UI), user-made modules, streaks, goals (and sharing them), messaging, comments or likes, AI prompts, admin roles, export, dark mode.
 
 ### Pages
 
@@ -42,8 +42,9 @@ A small daily journal inspired by _Chop Wood, Carry Water_: gratitude, reflectio
 | `/today` | Signed in | Redirects to `/day/<today in your time zone>` |
 | `/day/[date]` | Signed in | One day's entry. Any past day or today is editable; future dates are refused. Autosaves |
 | `/history` | Signed in | Past entries, newest first; each opens `/day/[date]` |
-| `/settings` | Signed in | Time zone, sign out, **delete account** (type "delete" to confirm; removes every row via cascade) |
-| `/privacy` | Everyone | Privacy policy: what's encrypted, what the server can see, what happens if you lose your passphrase |
+| `/people` | Signed in | Today's moods from your connections, plus requests to accept and a box to connect by exact username. Asks you to pick a username on first visit |
+| `/settings` | Signed in | Username and display name, mood sharing (*ask every time* or *always share*), time zone, sign out, **delete account** (type "delete" to confirm; removes every row via cascade) |
+| `/privacy` | Everyone | Privacy policy: what's encrypted, what the server and your connections can see, what happens if you lose your passphrase |
 
 ### How login works
 
@@ -79,8 +80,8 @@ Default template (based on a paper daily journal):
 | `priority` | up to 3 items, each `{ text, done }` | Checkbox per item |
 | `grateful` | up to 3 strings | |
 | `affirmation` | 1 string | |
-| `highlights` | up to 3 strings | Evening section |
-| `learned` | 1 string | Evening section |
+| `highlights` | up to 3 strings | |
+| `learned` | 1 string | |
 | `lesson` | 1 string | Free reflection; shown with a daily quote |
 
 ```ts
@@ -147,8 +148,8 @@ Supabase already has a users table (`auth.users`). The app adds:
 
 **`user_keys`**: `user_id`, `kdf_salt`, `kdf_iterations`, `wrapped_key`, `wrapped_key_iv`, `recovery_wrapped_key`, `recovery_iv`
 
-**Readable by the server (on purpose):** dates, module types, block sizes. That's enough for streaks and reminders.
-**Not readable:** anything the user wrote.
+**Readable by the server (on purpose):** dates, module types, block sizes. That's enough for streaks and reminders. Also the social layer: username, display name, connections, and your mood for each day (see Connections & mood).
+**Not readable:** anything the user wrote in the journal.
 
 **Tradeoffs we accept:**
 - Lost passphrase **and** lost recovery key = journal gone. The UI must say this plainly.
@@ -173,6 +174,31 @@ type in a section → ~1s after typing stops (or on leaving the field / closing 
 - The server checks the date: it must be a real date, and not after today in the user's time zone.
 - Two tabs editing the same section: last save wins (fine for v1).
 
+### Connections & mood
+
+**Goal:** see how the people you know feel today, so you can reach out in real life. The feed shows **only** mood ("Marky feels sad today"), never journal content.
+
+**Rules**
+- **Both people must accept.** A request stays pending until the other person accepts. No followers.
+- **Find people by exact username only.** No search, no suggestions, no public profiles.
+- **Mood is a fixed list** (draft: happy, calm, grateful, tired, stressed, anxious, sad, angry), not free text. Nothing private can leak through it, and it needs no moderation.
+- **You choose whether to share each day.** Setting: *ask every time* (default) or *always share*. Either way, you can unshare a single day.
+- **Removing a connection is silent.** The other person isn't notified and loses access straight away.
+- Mood is **not encrypted**, since connections must read it. The journal stays encrypted. `/privacy` says this plainly.
+
+**Tables** (migration 0003)
+
+| Table | Columns | Who can read it (RLS) |
+|---|---|---|
+| `profiles` | `user_id`, `username` (unique, lowercase `a–z 0–9 _`, 3–20), `display_name` (1–40) | You, and your accepted connections. Connecting looks up one exact username through a function, so nobody can list all users |
+| `connections` | `requester_id`, `addressee_id`, `status` (`pending` / `accepted`), `created_at`, `accepted_at`. One row per pair; can't connect to yourself | Only the two people in it. The requester creates it; only the addressee can accept; either can delete (decline, cancel, remove) |
+| `daily_moods` | `user_id`, `mood_date`, `mood`, `shared`, `updated_at`. One per user per day | You; your accepted connections, only when `shared` is true |
+| `user_settings` | + `mood_sharing` (`ask` / `always`, default `ask`) | You |
+
+Mood lives in its own table, not in `entry_blocks`, so no rule ever opens the journal tables to anyone else.
+
+**Feed:** each accepted connection's most recent shared mood from today or yesterday (their date), newest first. People with nothing shared don't appear. Later: share goals the same way.
+
 ---
 
 ## Open decisions
@@ -188,8 +214,12 @@ type in a section → ~1s after typing stops (or on leaving the field / closing 
 | 7 | ~~Saving~~ | **Decided:** autosave per section, with a status on each | |
 | 8 | ~~Deleting your account~~ | **Decided:** delete button in v1 (`/settings`); all rows cascade from `auth.users` | |
 | 9 | ~~Privacy policy page~~ | **Decided:** `/privacy` before prod; explains the encryption promise | |
+| 10 | ~~How people connect~~ | **Decided (2026-12-24):** both must accept; find by exact username only | |
+| 11 | ~~Sharing mood~~ | **Decided (2026-12-24):** choose each day; setting for *ask every time* or *always share*; only mood is shared | |
+| 12 | Mood list | Draft list above, or your own | Decide at 6.3 |
+| 13 | Blocking | Removing is enough for v1, or add block so a removed person can't send a new request | Decide at 6.2 |
 
-All decisions are answered. Milestone 0 can start.
+Decisions 12 and 13 are still open; they don't block anything before Phase 6.
 
 ---
 
@@ -205,8 +235,9 @@ Each one ends with something you can run, plus a check that it works.
 | 3 | **Today page** | Module registry, form, Zod, server action, save + edit (plain `data jsonb`, dev only) | Entry saves and survives a refresh | Server actions, validation on both sides |
 | 4 | **History page** | List of past entries | Past days show, newest first | Querying + ordering, empty states |
 | 5 | **Encryption** | `user_keys`, passphrase setup, unlock, encrypt/decrypt blocks, recovery key | DB shows only ciphertext; entries open on a second browser with the passphrase | Web Crypto, key derivation, key wrapping |
-| 6 | **Deploy** | `/settings` (delete account), `/privacy`, GitHub repo, Vercel, prod Supabase project, email sender (SMTP) | Works on the live URL with Google and email sign-in; deleting a test account leaves no rows | Env vars per environment, OAuth redirect URLs for prod |
-| 7+ | **One feature at a time** | Streaks → goals → … | Each ships on its own | — |
+| 6 | **Connections & mood** | `profiles`, `connections`, `daily_moods` + RLS, username, requests, mood picker with share choice, `/people` feed | A connection sees your shared mood; a stranger, a pending request and an unshared day see nothing | RLS across users, security-definer functions, privacy by design |
+| 7 | **Deploy** | `/settings` (delete account), `/privacy`, prod Supabase project, email sender (SMTP) | Works on the live URL with Google and email sign-in; deleting a test account leaves no rows | Env vars per environment, OAuth redirect URLs for prod |
+| 8+ | **One feature at a time** | Sharing goals → streaks → choosing modules → … | Each ships on its own | — |
 
 ---
 
@@ -223,7 +254,7 @@ src/
   features/
     auth/              Sign-in, sign-out, session checks
       components/      UI used only by this feature
-    entries/           Journal entries (draft; rewritten for modules in Milestone 3)
+    entries/           Journal entries: dates, saving, and modules/registry.ts (the sections of a day)
   components/ui/       Shared UI used by more than one feature (Button, ...)
   lib/supabase/        Shared Supabase client
   proxy.ts             Runs before each page: refreshes the session, guards routes

@@ -35,7 +35,7 @@ If a check fails, fix it on the branch. Don't merge a broken phase.
 ### Free tiers only
 
 No paid plans for now. That means:
-- **Supabase free = 2 active projects per account.** KaizenLogs uses **one** (dev) until Phase 6, then a second (prod). Free projects pause after ~1 week with no activity; unpause from the dashboard.
+- **Supabase free = 2 active projects per account.** KaizenLogs uses **one** (dev) until Phase 7, then a second (prod). Free projects pause after ~1 week with no activity; unpause from the dashboard.
 - **Vercel Hobby** is free for non-commercial use. Fine until KaizenLogs charges money.
 - **Email:** Supabase's built-in sender for dev; a free-tier sender (e.g. Resend) for prod.
 - Limits change, so check the billing pages if something stops working.
@@ -43,7 +43,7 @@ No paid plans for now. That means:
 ### Rules while building
 
 - This is Next.js 16. Before writing code for a step, read the matching guide in `node_modules/next/dist/docs/` (see [AGENTS.md](../AGENTS.md)).
-- The service-role (secret) key is used in **one** place only: deleting an account (6.1). Everything else runs as the signed-in user.
+- The service-role (secret) key is used in **one** place only: deleting an account (7.1). Everything else runs as the signed-in user.
 - Never log entry content.
 - Style with Tailwind, **mobile-first**: unprefixed classes are the phone layout; `sm:` / `md:` / `lg:` add to it for bigger screens. Check every new page at phone width (~375px) first, then desktop.
 
@@ -54,7 +54,7 @@ No paid plans for now. That means:
 ### 0.1 Free up a Supabase slot
 - Do: in the Supabase dashboard, list your projects. Pause or delete the old KaizenLogs project (this rebuild replaces it). Pause any other project you don't use.
 - Validate:
-  - [ ] At most **1** other active project, so dev fits now and prod fits at Phase 6
+  - [ ] At most **1** other active project, so dev fits now and prod fits at Phase 7
   - [ ] If deleting the old project: export anything you want to keep first
 
 ### 0.2 Git + test script
@@ -162,9 +162,9 @@ No paid plans for now. That means:
 ### 3.1 Module registry
 - Build: `src/features/entries/modules/registry.ts`, with the six default modules, their labels, shapes, Zod schemas and length limits. This replaces the draft `src/features/entries/schema.ts`.
 - Test (`registry.test.ts`):
-  - [ ] Each module accepts valid data
-  - [ ] It rejects a 4th item, text over the length limit, wrong types and unknown module types
-  - [ ] Priority items require `done` to be a boolean
+  - [x] Each module accepts valid data
+  - [x] It rejects a 4th item, text over the length limit, wrong types and unknown module types
+  - [x] Priority items require `done` to be a boolean
 
 ### 3.2 Dates + time zone
 - Build: update `src/features/entries/dates.ts` to use the user's time zone instead of a fixed one: `todayIn(tz)` and `isEditableDate(date, tz)`. On first sign-in, save the browser's time zone to `user_settings`.
@@ -186,7 +186,7 @@ No paid plans for now. That means:
 - Build: the page renders the enabled modules in order and fills in saved blocks. `/today` redirects to today's date.
 - Validate:
   - [ ] `/today` lands on the right date for your time zone
-  - [ ] All six sections show, with the sun and moon groupings
+  - [ ] All six sections show, in the order from `user_settings.modules`
   - [ ] `/day/<tomorrow>` and `/day/garbage` show a friendly "can't open this day" message
 
 ### 3.5 Autosave
@@ -272,39 +272,86 @@ The biggest phase, so it has the most pauses.
 
 ---
 
-## Phase 6 — Settings, privacy, deploy
+## Phase 6 — Connections & mood
 
-### 6.1 Settings + delete account
-- Build: `/settings` with time zone, sign out and delete account (type "delete" to confirm). Deleting runs on the server with the service-role key, the only place it's used.
+See *Connections & mood* in [PLAN.md](PLAN.md). Only mood is ever shared, never journal content.
+
+### 6.1 Profiles + usernames
+- Build: `supabase/migrations/0003_social.sql`, part 1: `profiles` with RLS, and a `find_profile(username)` function that returns one exact match only. Pick a username and display name on the first visit to `/people`.
+- **Pause:** walk through the SQL before running it.
+- Test: username rules (lowercase, 3–20, `a–z 0–9 _`, reserved names like `admin` rejected).
+- Validate:
+  - [ ] Two accounts can't take the same username, in any letter case
+  - [ ] With the publishable key, listing `profiles` returns only your own row
+
+### 6.2 Connections
+- Build: `connections` with RLS. Send a request by exact username, accept, decline, cancel, remove. Decide whether v1 needs blocking (PLAN decision 13).
+- Validate:
+  - [ ] A request shows up for the other person only
+  - [ ] Only the addressee can accept; the requester can't accept their own request
+  - [ ] You can't connect to yourself, or create a second row for the same pair
+  - [ ] Removing a connection works from either side and isn't announced
+
+### 6.3 Mood + sharing choice
+- Build: `daily_moods`, plus `user_settings.mood_sharing` (`ask` / `always`). A mood picker on `/day/[date]`. With *ask*, it asks "Share with your connections?" after you pick; with *always*, it shares and shows "Shared · unshare". Decide the mood list (PLAN decision 12).
+- Validate:
+  - [ ] Picking a mood twice on the same day updates it
+  - [ ] *Ask every time* asks; *always share* doesn't; either way you can unshare one day
+
+### 6.4 `/people` feed
+- Build: the feed ("Marky feels sad today"), pending requests, and the connect box.
+- Validate:
+  - [ ] Shows today's or yesterday's shared moods from connections, newest first
+  - [ ] Unshared days and people with nothing shared don't appear
+  - [ ] Works at phone width
+
+### 6.5 Prove it with RLS
+- Build: extend `npm run rls-check` with a third test account, C.
+- Validate (the script prints pass/fail for each):
+  - [ ] A and B connected: B sees A's **shared** mood, and **not** an unshared one
+  - [ ] C (a stranger) sees nothing of A: no profile, no mood, no connections
+  - [ ] A pending request shows no mood in either direction
+  - [ ] After removing, B loses access straight away
+  - [ ] Nobody can read anyone else's journal tables, connected or not
+
+**✅ Checkpoint 6:** you and a friend can connect and see each other's shared mood, and nothing else. Commit.
+
+---
+
+## Phase 7 — Settings, privacy, deploy
+
+### 7.1 Settings + delete account
+- Build: `/settings` with username and display name, mood sharing, time zone, sign out and delete account (type "delete" to confirm). Deleting runs on the server with the service-role key, the only place it's used.
 - Validate:
   - [ ] Changing the time zone changes what `/today` opens
   - [ ] Deleting a test account leaves **zero rows** for it in every table, and in `auth.users`
   - [ ] The deleted account can't sign in, and its device key is cleared
   - [ ] Other accounts are untouched
 
-### 6.2 Privacy page
-- Build: `/privacy` explains what's encrypted, what the server can see (dates, section types), what happens if you lose your passphrase and recovery key, and how to delete your account.
+### 7.2 Privacy page
+- Build: `/privacy` explains what's encrypted, what the server can see (dates, section types, username, connections, moods), what your connections can see (your username, display name and shared moods, nothing else), what happens if you lose your passphrase and recovery key, and how to delete your account.
 - Validate:
   - [ ] Read it as a stranger would: is every claim true of the code?
 
-### 6.3 Production setup
-- Build: create the **prod** Supabase project (free, the second slot) and run 0001 + 0002. Enable Google sign-in and set prod URL config. Set up a free-tier email sender (e.g. Resend) as Supabase SMTP. Switch Vercel's **Production** env vars to prod and redeploy. Local stays on dev.
+### 7.3 Production setup
+- Build: create the **prod** Supabase project (free, the second slot) and run every migration in `supabase/migrations/`, in order. Enable Google sign-in and set prod URL config. Set up a free-tier email sender (e.g. Resend) as Supabase SMTP. Switch Vercel's **Production** env vars to prod and redeploy. Local stays on dev.
 - Validate:
   - [ ] Two-factor login is on for GitHub, Vercel, Supabase and Google Cloud
   - [ ] Vercel **Production** env vars point at prod; local `.env.local` still points at dev
   - [ ] The service-role key is a server-only env var (no `NEXT_PUBLIC_` prefix)
   - [ ] Supabase shows 2 active projects, still on the free plan
 
-### 6.4 Live smoke test
+### 7.4 Live smoke test
 - Validate on the live URL:
   - [ ] Google sign-in
   - [ ] Email sign-up with a real inbox: the confirmation arrives from your sender
   - [ ] Passphrase setup → write an entry → refresh: it's saved
   - [ ] A second device (your phone): unlock, and the entry shows
   - [ ] The prod Table Editor shows only ciphertext
-  - [ ] Delete that test account: zero rows left
+  - [ ] Connect two live accounts: a shared mood shows in `/people`
+  - [ ] Delete that test account: zero rows left, and it disappears from its connections
 
-**✅ Checkpoint 6: v1 is live.** Merge and tag `v1.0`.
+**✅ Checkpoint 7: v1 is live.** Merge and tag `v1.0`.
 
 **Note:** the free prod project pauses after ~1 week with no activity. Using the journal daily keeps it awake. If it pauses, unpause it from the dashboard.
 
@@ -312,4 +359,4 @@ The biggest phase, so it has the most pauses.
 
 ## After v1
 
-Each new feature (streaks, choosing modules, a mood module, export…) gets its own mini-plan in this same format: steps → checks → checkpoint.
+Each new feature (sharing goals, streaks, choosing modules, export…) gets its own mini-plan in this same format: steps → checks → checkpoint.

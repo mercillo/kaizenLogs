@@ -1,6 +1,6 @@
 # KaizenLogs
 
-A small daily journal for gratitude and reflection, designed for phones first.
+A small daily journal for gratitude and reflection, designed for phones first. Connect with people you know to see how they feel each day, so you can reach out in real life. Only your mood is shared, never your journal.
 
 **Status:** in progress. Sign-in with Google or email, including password reset, works. The journal comes next. See the [plan](docs/PLAN.md) and [build steps](docs/EXECUTION.md).
 
