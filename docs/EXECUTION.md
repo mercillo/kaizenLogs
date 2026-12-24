@@ -270,7 +270,7 @@ No paid plans for now. That means:
   - [ ] Collapsing a card stays collapsed after a refresh
 
 ### 4.5 Goals on the day page + end-of-period review
-- Build: a collapsed "Your goals" card on the day page: this year's, quarter's and month's goals with status and due date, read-only, with an "Edit goals" link. In the last 3 days of a month, quarter or year and the first 3 days of the next, a review card on the day page, e.g. "January in review": that period's goals with their statuses to update, its "How did it go?" box, and a link to set the next period's goals. (Reviewing on `/goals` works any time too.)
+- Build: a "Your goals" card on the day page, collapsed by default and remembering whether you opened it: this year's, quarter's and month's goals with status and due date, read-only, with an "Edit goals" link. In the last 3 days of a month, quarter or year and the first 3 days of the next, a review card on the day page, e.g. "January in review": that period's goals with their statuses to update, its "How did it go?" box, and a link to set the next period's goals. (Reviewing on `/goals` works any time too.)
 - Test: which reviews show on which days (end of March shows month *and* quarter; 31 December shows month, quarter and year; 2 January still shows them; 10 January shows none).
 - Validate:
   - [ ] Opening `/day/<last day of a month>` shows the month's review card; updating a status there shows on `/goals`

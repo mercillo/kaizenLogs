@@ -6,6 +6,7 @@ import {
   periodLabel,
   periodRange,
   periodStart,
+  reviewsDue,
   shiftPeriod,
 } from "./periods";
 
@@ -64,5 +65,50 @@ describe("labels", () => {
     ["2027-01-10", "2026-12-31", "10 days overdue"],
   ])("today %s, due %s: %s", (today, due, label) => {
     expect(dueLabel(today, due)).toBe(label);
+  });
+});
+
+describe("reviewsDue", () => {
+  const due = (date: string) =>
+    reviewsDue(date).map(({ period, start }) => `${period}:${start}`);
+
+  test("the last 3 days of a month review that month", () => {
+    expect(due("2027-08-29")).toEqual(["month:2027-08-01"]);
+    expect(due("2027-08-31")).toEqual(["month:2027-08-01"]);
+    expect(due("2027-08-28")).toEqual([]);
+  });
+
+  test("the end of March reviews the month and the quarter", () => {
+    expect(due("2027-03-30")).toEqual([
+      "quarter:2027-01-01",
+      "month:2027-03-01",
+    ]);
+  });
+
+  test("31 December reviews the month, quarter and year", () => {
+    expect(due("2026-12-31")).toEqual([
+      "year:2026-01-01",
+      "quarter:2026-10-01",
+      "month:2026-12-01",
+    ]);
+  });
+
+  test("the first 3 days of a period review the one that ended", () => {
+    expect(due("2027-01-02")).toEqual([
+      "year:2026-01-01",
+      "quarter:2026-10-01",
+      "month:2026-12-01",
+    ]);
+    expect(due("2027-01-03")).toHaveLength(3);
+    expect(due("2027-01-04")).toEqual([]);
+  });
+
+  test("the middle of a month reviews nothing", () => {
+    expect(due("2027-01-10")).toEqual([]);
+  });
+
+  test("February's end in a leap year", () => {
+    expect(due("2028-02-27")).toEqual(["month:2028-02-01"]);
+    expect(due("2028-02-26")).toEqual([]);
   });
 });
