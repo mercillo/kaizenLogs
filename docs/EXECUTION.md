@@ -210,17 +210,19 @@ No paid plans for now. That means:
   - [ ] `/day/<the day before you joined>` shows "Can't open this day"; on your first day there's no "Previous day" link
 
 ### 3.7 Reflection prompts
-- Build: `src/features/entries/prompts.ts`, a list of reflection prompts we write ourselves (start with ~60), picked by date and the same for everyone. Add a `prompted` kind in `modules/kinds/` (data + editor + a `case` in `module-editor.tsx`), stored as `{ promptId, prompt, text }`. Each prompt has an `id` that is **never changed or reused**; the prompt text is saved too, so old answers keep their question even if the list changes. The `lesson` module becomes "Reflection" using this kind. A "Different prompt" button. Existing `{ text }` lesson blocks are read as `{ promptId: null, prompt: null, text }`.
+- Build: `src/features/entries/prompts/`: `prompts.ts`, 60 reflection prompts we write ourselves (40 put ideas from *Atomic Habits*, *The Courage to Be Disliked* and *Chop Wood Carry Water* into our own words, credited as "Idea from …"; 20 general), and `pick.ts`, which picks one by date, the same for everyone, going through the whole list before repeating. Add a `prompted` kind in `modules/kinds/` (data + editor + a `case` in `module-editor.tsx`), stored as `{ promptId, prompt, text }`. Each prompt has an `id` that is **never changed or reused**; the prompt text is saved too, so old answers keep their question even if the list changes. The `lesson` module becomes "Reflection" using this kind. A "Different prompt" button. Existing `{ text }` lesson blocks are read as `{ promptId: null, prompt: null, text }`.
 - Test: the same date always gives the same prompt; neighbouring days differ; every prompt is non-empty and unique; a saved prompt still shows after the list changes.
 - Validate:
   - [ ] The prompt shows above the box, and stays the same after a refresh
   - [ ] "Different prompt" changes it, and the new one is what's saved with your answer
 
 ### 3.8 Quote of the day
-- Build: `src/features/entries/quotes.ts`, a short list of public-domain quotes with **checked** attributions, picked by date. Shown at the top of the day page. Nothing stored.
-- Test: same date → same quote; every quote has text and an author.
+- Build: `src/features/entries/quotes/quotes.ts`: short quotes (two sentences at most, a handful per book) from *Atomic Habits*, *The Courage to Be Disliked*, *Be Water, My Friend*, *Striking Thoughts* and *Chop Wood Carry Water*, credited with author and book. Wording is copied only from the book, the author's or estate's own site, or two sources that agree word for word, noted in a comment. Picked by date with `pickForDate` (shared with prompts). Shown at the top of the day page. Nothing stored.
+- Test: same date → same quote; every quote comes up before a repeat; every quote has text and an author; none is over two sentences.
 - Validate:
-  - [ ] Each quote's attribution has been checked against a reliable source (no "Darwin said…" myths)
+  - [ ] The quote shows under the date, with author and book
+  - [ ] Moving to another day changes it; refreshing doesn't
+  - [ ] Optional: fill in `chapter` for quotes you can find in your own copies
 
 ### 3.9 How are you feeling?
 - Build: `supabase/migrations/0003_moods.sql`: `daily_moods` (`user_id`, `mood_date`, `mood`, `shared` default false, timestamps), one per user per day, RLS so only you can read and write yours. A mood picker at the top of the day page that saves on tap. Decide the mood list (PLAN decision 12). No sharing yet; that's Phase 6.

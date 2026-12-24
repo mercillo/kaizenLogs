@@ -106,9 +106,9 @@ export const modules = {
 - **Adding a module** is one line in the registry. **Adding a kind** is a folder entry in `modules/kinds/` (data + editor) and one `case` in `module-editor.tsx`; TypeScript fails the build if a kind has no editor.
 - **Never delete a module**: mark it `retired: true`. Days that already have it still show it; new days don't. Its key is never reused.
 - New users get the full default template; they can switch modules off and reorder them.
-- **Reflection prompts** are a static list in code that we write ourselves. The date picks one, so it's the same for everyone that day. A "Different prompt" button picks another. The prompt shown is saved with the answer, so editing the list never changes old entries.
+- **Reflection prompts** are a static list in code that we write ourselves. Many put ideas from books (*Atomic Habits*, *The Courage to Be Disliked*, *Chop Wood Carry Water*) into our own words and credit the book; we never copy a book's text. The date picks one, so it's the same for everyone that day. A "Different prompt" button picks another. The prompt shown is saved with the answer, so editing the list never changes old entries.
 - **How are you feeling?** A mood picker at the top of each day, saved in `daily_moods` (not a module). Private until Phase 6 adds sharing.
-- **Quote of the day** at the top of the day page. A static list in code, picked by date. Nothing stored. Use public-domain quotes and check attributions (the "responsive to change" quote is usually misattributed to Darwin).
+- **Quote of the day** at the top of the day page. A static list in code, picked by date. Nothing stored. Short quotes (two sentences at most, a handful per book) from the books the app draws on, credited with author and book, with wording checked against reliable sources. If the app ever charges money, review this list: quoting books in a product is less clearly fair use than quoting them for free.
 - Later, if users can create their own modules, add a `modules` table and point `entry_blocks.type` at it.
 
 ### Data

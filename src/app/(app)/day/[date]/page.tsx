@@ -9,6 +9,7 @@ import {
   shiftDate,
   todayIn,
 } from "@/features/entries/dates";
+import { QuoteOfTheDay } from "@/features/entries/components/quote-of-the-day";
 import { SectionEditor } from "@/features/entries/components/section-editor";
 import { isModuleType, modules } from "@/features/entries/modules/registry";
 import { getBlocksForDate } from "@/features/entries/queries";
@@ -62,6 +63,8 @@ async function Day({ date }: { date: string }) {
         <DayNav date={date} today={today} startDate={settings.startDate} />
       </header>
 
+      <QuoteOfTheDay date={date} />
+
       {sections.map((type) => (
         <SectionEditor
           key={`${date}-${type}`}
@@ -83,6 +86,9 @@ function DayNav({
   today: string;
   startDate: string;
 }) {
+  // Your first day is today: nowhere to go yet.
+  if (date <= startDate && date >= today) return null;
+
   const linkStyles = "text-sm font-medium underline underline-offset-4";
   // Keeps the links in place when one is hidden.
   const spacer = <span aria-hidden="true" className="w-24" />;
