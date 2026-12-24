@@ -117,3 +117,25 @@ describe("registry", () => {
     expect(fromSql).toEqual(DEFAULT_MODULES);
   });
 });
+
+describe("module definitions", () => {
+  test.each(DEFAULT_MODULES)(
+    "%s has an input kind and a positive limit",
+    (type) => {
+      expect(["checklist", "list", "text"]).toContain(modules[type].input);
+      expect(modules[type].maxLength).toBeGreaterThan(0);
+    },
+  );
+
+  test.each(DEFAULT_MODULES)("%s's schema enforces its maxLength", (type) => {
+    const { input, maxLength } = modules[type];
+    const tooLong = "a".repeat(maxLength + 1);
+    const data =
+      input === "checklist"
+        ? [{ text: tooLong, done: false }]
+        : input === "list"
+          ? [tooLong]
+          : tooLong;
+    expect(parseBlock(type, data).ok).toBe(false);
+  });
+});

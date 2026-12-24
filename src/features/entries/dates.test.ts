@@ -4,6 +4,7 @@ import {
   isEditableDate,
   isValidISODate,
   isValidTimeZone,
+  shiftDate,
   todayIn,
 } from "./dates";
 
@@ -101,5 +102,18 @@ describe("isValidTimeZone", () => {
 describe("formatEntryDate", () => {
   test("formats a date without shifting the day", () => {
     expect(formatEntryDate("2026-12-18")).toBe("Friday, December 18, 2026");
+  });
+});
+
+describe("shiftDate", () => {
+  test.each([
+    ["2026-12-18", 1, "2026-12-19"],
+    ["2026-12-31", 1, "2027-01-01"],
+    ["2026-03-01", -1, "2026-02-28"],
+    ["2028-03-01", -1, "2028-02-29"],
+    ["2026-03-08", 1, "2026-03-09"],
+    ["2026-11-01", -1, "2026-10-31"],
+  ])("%s %+i day -> %s", (date, days, expected) => {
+    expect(shiftDate(date, days)).toBe(expected);
   });
 });

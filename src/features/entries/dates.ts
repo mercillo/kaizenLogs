@@ -46,6 +46,14 @@ export function isEditableDate(
   return isValidISODate(value) && value <= todayIn(timeZone, now);
 }
 
+// Moves a YYYY-MM-DD date by whole days: shiftDate("2026-03-01", -1) is
+// "2026-02-28". Works in UTC, so daylight saving can't skip or repeat a day.
+export function shiftDate(isoDate: string, days: number): string {
+  const date = new Date(`${isoDate}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
 // "2026-12-18" -> "Friday, December 18, 2026". Parsed at noon UTC so the
 // weekday can't shift a day in any time zone.
 export function formatEntryDate(isoDate: string): string {

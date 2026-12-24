@@ -1,5 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { ModuleType } from "@/features/entries/modules/registry";
+import {
+  type ModuleType,
+  parseBlock,
+} from "@/features/entries/modules/registry";
 
 // Database calls for entries. They take the Supabase client as an argument,
 // always one signed in as the user, so RLS applies to every query.
@@ -32,4 +35,34 @@ export async function upsertBlock(
       { onConflict: "entry_id,type" },
     );
   if (block.error) throw block.error;
+}
+
+// The saved sections for one day, keyed by module type. Empty if the day
+// has no entry yet. Content that no longer fits its module (for example
+// after a limit changed) is left out rather than shown half-broken.
+export async function getBlocksForDate(
+  supabase: SupabaseClient,
+  date: string,
+): Promise<Partial<Record<ModuleType, unknown>>> {
+  const entry = await supabase
+    .from("entries")
+    .select("id")
+    .eq("entry_date", date)
+    .maybeSingle<{ id: string }>();
+  if (entry.error) throw entry.error;
+  if (!entry.data) return {};
+
+  const blocks = await supabase
+    .from("entry_blocks")
+    .select("type, data")
+    .eq("entry_id", entry.data.id)
+    .returns<{ type: string; data: unknown }[]>();
+  if (blocks.error) throw blocks.error;
+
+  const result: Partial<Record<ModuleType, unknown>> = {};
+  for (const block of blocks.data) {
+    const parsed = parseBlock(block.type, block.data);
+    if (parsed.ok) result[parsed.type] = parsed.data;
+  }
+  return result;
 }

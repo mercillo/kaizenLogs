@@ -20,46 +20,51 @@ export const priorityItem = z.strictObject({
   done: z.boolean(),
 });
 
+// How a module is edited on the page:
+// checklist = up to 3 items with a checkbox, list = up to 3 lines,
+// text = one text box. maxLength is per item for checklist and list.
+export type InputKind = "checklist" | "list" | "text";
+
 type ModuleDefinition<S extends z.ZodType> = {
   label: string;
+  input: InputKind;
+  maxLength: number;
   schema: S;
   empty: z.output<S>;
 };
 
-const define = <S extends z.ZodType>(m: ModuleDefinition<S>) => m;
+const checklistModule = (label: string) => ({
+  label,
+  input: "checklist" as const,
+  maxLength: ITEM_MAX_LENGTH,
+  schema: list(priorityItem),
+  empty: [] as z.output<typeof priorityItem>[],
+});
+
+const listModule = (label: string) => ({
+  label,
+  input: "list" as const,
+  maxLength: ITEM_MAX_LENGTH,
+  schema: list(text(ITEM_MAX_LENGTH)),
+  empty: [] as string[],
+});
+
+const textModule = (label: string, maxLength: number) => ({
+  label,
+  input: "text" as const,
+  maxLength,
+  schema: text(maxLength),
+  empty: "",
+});
 
 export const modules = {
-  priority: define({
-    label: "Priorities of the day",
-    schema: list(priorityItem),
-    empty: [],
-  }),
-  grateful: define({
-    label: "I am grateful for",
-    schema: list(text(ITEM_MAX_LENGTH)),
-    empty: [],
-  }),
-  affirmation: define({
-    label: "Daily affirmation",
-    schema: text(300),
-    empty: "",
-  }),
-  highlights: define({
-    label: "Highlights of the day",
-    schema: list(text(ITEM_MAX_LENGTH)),
-    empty: [],
-  }),
-  learned: define({
-    label: "What I learned today",
-    schema: text(1000),
-    empty: "",
-  }),
-  lesson: define({
-    label: "Lesson and reflection",
-    schema: text(2000),
-    empty: "",
-  }),
-};
+  priority: checklistModule("Priorities of the day"),
+  grateful: listModule("I am grateful for"),
+  affirmation: textModule("Daily affirmation", 300),
+  highlights: listModule("Highlights of the day"),
+  learned: textModule("What I learned today", 1000),
+  lesson: textModule("Lesson and reflection", 2000),
+} satisfies Record<string, ModuleDefinition<z.ZodType>>;
 
 export type ModuleType = keyof typeof modules;
 export type ModuleData<T extends ModuleType> = z.output<
