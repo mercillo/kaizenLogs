@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { fieldStyles } from "./field-styles";
+import type { ChangeOptions } from "./shared";
 import type { ListData, list } from "./list";
 
 type Props = {
   definition: ReturnType<typeof list>;
   labelId: string;
   initial: ListData;
-  onChange: (data: ListData) => void;
+  onChange: (data: ListData, options?: ChangeOptions) => void;
 };
 
 export function ListEditor({ definition, labelId, initial, onChange }: Props) {

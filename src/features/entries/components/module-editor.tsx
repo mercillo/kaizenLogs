@@ -3,13 +3,14 @@
 import { ChecklistEditor } from "@/features/entries/modules/kinds/checklist-editor";
 import { ListEditor } from "@/features/entries/modules/kinds/list-editor";
 import { TextEditor } from "@/features/entries/modules/kinds/text-editor";
+import type { ChangeOptions } from "@/features/entries/modules/kinds/shared";
 import { type ModuleType, modules } from "@/features/entries/modules/registry";
 
 type Props = {
   type: ModuleType;
   labelId: string;
   initial: unknown;
-  onChange: (data: unknown) => void;
+  onChange: (data: unknown, options?: ChangeOptions) => void;
 };
 
 // Picks the editor for a definition's kind. Each case gets correctly typed data.

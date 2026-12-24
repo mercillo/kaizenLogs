@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { fieldStyles } from "./field-styles";
+import type { ChangeOptions } from "./shared";
 import type { TextData, text } from "./text";
 
 type Props = {
   definition: ReturnType<typeof text>;
   labelId: string;
   initial: TextData;
-  onChange: (data: TextData) => void;
+  onChange: (data: TextData, options?: ChangeOptions) => void;
 };
 
 export function TextEditor({ definition, labelId, initial, onChange }: Props) {

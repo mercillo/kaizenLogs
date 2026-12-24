@@ -3,12 +3,13 @@
 import { useState } from "react";
 import type { ChecklistData, ChecklistItem, checklist } from "./checklist";
 import { fieldStyles } from "./field-styles";
+import type { ChangeOptions } from "./shared";
 
 type Props = {
   definition: ReturnType<typeof checklist>;
   labelId: string;
   initial: ChecklistData;
-  onChange: (data: ChecklistData) => void;
+  onChange: (data: ChecklistData, options?: ChangeOptions) => void;
 };
 
 const emptyRow: ChecklistItem = { text: "", done: false };
@@ -27,12 +28,16 @@ export function ChecklistEditor({
     ),
   );
 
-  function updateRow(index: number, patch: Partial<ChecklistItem>) {
+  function updateRow(
+    index: number,
+    patch: Partial<ChecklistItem>,
+    options?: ChangeOptions,
+  ) {
     const next = rows.map((row, i) =>
       i === index ? { ...row, ...patch } : row,
     );
     setRows(next);
-    onChange({ items: next });
+    onChange({ items: next }, options);
   }
 
   return (
@@ -43,7 +48,9 @@ export function ChecklistEditor({
             type="checkbox"
             aria-label={`Done: item ${i + 1}`}
             checked={row.done}
-            onChange={(event) => updateRow(i, { done: event.target.checked })}
+            onChange={(event) =>
+              updateRow(i, { done: event.target.checked }, { now: true })
+            }
             className="size-6 shrink-0 accent-foreground"
           />
           <input

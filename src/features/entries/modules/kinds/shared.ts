@@ -22,6 +22,10 @@ export function dropTrailing<T>(
   return items.slice(0, end);
 }
 
+// Passed by an editor with a change. `now` asks to save without waiting
+// for typing to stop, e.g. when a box is ticked.
+export type ChangeOptions = { now?: boolean };
+
 // Options every module accepts.
 export type BaseOptions = {
   label: string;
