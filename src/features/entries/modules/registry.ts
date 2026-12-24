@@ -1,6 +1,8 @@
 import { checklist } from "./kinds/checklist";
 import { list } from "./kinds/list";
+import { prompted } from "./kinds/prompted";
 import { text } from "./kinds/text";
+import { PROMPTS } from "@/features/entries/prompts/prompts";
 
 // The sections of a day's journal. Each is saved as a row in entry_blocks:
 // `type` = its key below, `data` = an object in its kind's shape.
@@ -16,7 +18,8 @@ export const modules = {
   affirmation: text({ label: "Daily affirmation", maxLength: 300 }),
   highlights: list({ label: "Highlights of the day" }),
   learned: text({ label: "What I learned today", maxLength: 1000 }),
-  lesson: text({ label: "Lesson and reflection", maxLength: 2000 }),
+  // Was a plain text box ({ text }); old answers read as having no prompt.
+  lesson: prompted({ label: "Reflection", maxLength: 2000, prompts: PROMPTS }),
 };
 
 export type ModuleType = keyof typeof modules;

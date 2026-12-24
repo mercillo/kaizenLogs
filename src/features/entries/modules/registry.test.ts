@@ -20,13 +20,39 @@ describe("each definition accepts valid data", () => {
     ["affirmation", { text: "I finish what I start." }],
     ["highlights", { items: ["merged the PR"] }],
     ["learned", { text: "RLS policies run per row." }],
-    ["lesson", { text: "Small steps add up." }],
+    [
+      "lesson",
+      { promptId: "g-02", prompt: "What made you smile today?", text: "Tea." },
+    ],
   ])("%s", (type, data) => {
     expect(parseBlock(type, data)).toEqual({ ok: true, type, data });
   });
 
   test.each(DEFAULT_MODULES)("%s accepts its empty value", (type) => {
     expect(parseBlock(type, modules[type].empty).ok).toBe(true);
+  });
+});
+
+describe("reflection (prompted)", () => {
+  test("reads an answer saved before prompts as having no prompt", () => {
+    expect(modules.lesson.read({ text: "Small steps add up." })).toEqual({
+      promptId: null,
+      prompt: null,
+      text: "Small steps add up.",
+    });
+  });
+
+  test("keeps a saved prompt even if it's no longer in the list", () => {
+    const data = { promptId: "zz-99", prompt: "An old prompt?", text: "Yes." };
+    expect(parseBlock("lesson", data)).toMatchObject({ ok: true, data });
+  });
+
+  test.each([
+    ["a prompt over the length limit", { prompt: long(301), text: "" }],
+    ["a numeric prompt id", { promptId: 7, text: "" }],
+    ["an extra field", { text: "", mood: "happy" }],
+  ])("rejects %s", (_label, data) => {
+    expect(parseBlock("lesson", data).ok).toBe(false);
   });
 });
 
@@ -151,7 +177,9 @@ describe("registry", () => {
   test("every definition is an object-shaped kind with a positive limit", () => {
     for (const type of DEFAULT_MODULES) {
       const definition = modules[type];
-      expect(["checklist", "list", "text"]).toContain(definition.kind);
+      expect(["checklist", "list", "text", "prompted"]).toContain(
+        definition.kind,
+      );
       expect(definition.maxLength).toBeGreaterThan(0);
       expect(typeof definition.empty).toBe("object");
     }

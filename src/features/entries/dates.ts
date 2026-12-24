@@ -74,3 +74,17 @@ export function formatEntryDate(isoDate: string): string {
     day: "numeric",
   }).format(new Date(`${isoDate}T12:00:00Z`));
 }
+
+// Picks one item from a list for a date, the same for everyone that day.
+// Each day moves `step` places through the list. When `step` shares no
+// factor with the list's length, every item comes up once before any
+// repeats, and neighbouring days are `step` places apart.
+export function pickForDate<T>(
+  isoDate: string,
+  items: readonly T[],
+  step: number,
+): T {
+  const day = Math.round(Date.parse(`${isoDate}T00:00:00Z`) / 86_400_000);
+  const n = items.length;
+  return items[(((day * step) % n) + n) % n];
+}

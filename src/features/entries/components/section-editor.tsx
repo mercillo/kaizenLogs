@@ -32,6 +32,7 @@ export function SectionEditor({ date, type, initial }: Props) {
       <div onBlur={() => void flush()}>
         <ModuleEditor
           type={type}
+          date={date}
           labelId={labelId}
           initial={initial}
           onChange={(data, options) => {
