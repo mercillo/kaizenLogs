@@ -15,3 +15,11 @@ export async function requireUser() {
     email: data.claims.email as string | undefined,
   };
 }
+
+// The signed-in user's ID, or null. For server actions that should report
+// "signed out" instead of redirecting.
+export async function getUserId(): Promise<string | null> {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  return data?.claims?.sub ?? null;
+}

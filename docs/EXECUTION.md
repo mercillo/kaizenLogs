@@ -35,7 +35,7 @@ If a check fails, fix it on the branch. Don't merge a broken phase.
 ### Free tiers only
 
 No paid plans for now. That means:
-- **Supabase free = 2 active projects per account.** KaizenLogs uses **one** (dev) until Phase 6, then a second (prod). Free projects pause after ~1 week with no activity; unpause from the dashboard.
+- **Supabase free = 2 active projects per account.** KaizenLogs uses **one** (dev) until Phase 7, then a second (prod). Free projects pause after ~1 week with no activity; unpause from the dashboard.
 - **Vercel Hobby** is free for non-commercial use. Fine until KaizenLogs charges money.
 - **Email:** Supabase's built-in sender for dev; a free-tier sender (e.g. Resend) for prod.
 - Limits change, so check the billing pages if something stops working.
@@ -43,7 +43,7 @@ No paid plans for now. That means:
 ### Rules while building
 
 - This is Next.js 16. Before writing code for a step, read the matching guide in `node_modules/next/dist/docs/` (see [AGENTS.md](../AGENTS.md)).
-- The service-role (secret) key is used in **one** place only: deleting an account (6.1). Everything else runs as the signed-in user.
+- The service-role (secret) key is used in **one** place only: deleting an account (7.1). Everything else runs as the signed-in user.
 - Never log entry content.
 - Style with Tailwind, **mobile-first**: unprefixed classes are the phone layout; `sm:` / `md:` / `lg:` add to it for bigger screens. Check every new page at phone width (~375px) first, then desktop.
 
@@ -54,7 +54,7 @@ No paid plans for now. That means:
 ### 0.1 Free up a Supabase slot
 - Do: in the Supabase dashboard, list your projects. Pause or delete the old KaizenLogs project (this rebuild replaces it). Pause any other project you don't use.
 - Validate:
-  - [ ] At most **1** other active project, so dev fits now and prod fits at Phase 6
+  - [ ] At most **1** other active project, so dev fits now and prod fits at Phase 7
   - [ ] If deleting the old project: export anything you want to keep first
 
 ### 0.2 Git + test script
@@ -162,42 +162,75 @@ No paid plans for now. That means:
 ### 3.1 Module registry
 - Build: `src/features/entries/modules/registry.ts`, with the six default modules, their labels, shapes, Zod schemas and length limits. This replaces the draft `src/features/entries/schema.ts`.
 - Test (`registry.test.ts`):
-  - [ ] Each module accepts valid data
-  - [ ] It rejects a 4th item, text over the length limit, wrong types and unknown module types
-  - [ ] Priority items require `done` to be a boolean
+  - [x] Each module accepts valid data
+  - [x] It rejects a 4th item, text over the length limit, wrong types and unknown module types
+  - [x] Priority items require `done` to be a boolean
 
 ### 3.2 Dates + time zone
 - Build: update `src/features/entries/dates.ts` to use the user's time zone instead of a fixed one: `todayIn(tz)` and `isEditableDate(date, tz)`. On first sign-in, save the browser's time zone to `user_settings`.
 - Test (`dates.test.ts`):
-  - [ ] 11:30 pm in Los Angeles is still "today" there, even though it's tomorrow in UTC
-  - [ ] Daylight-saving days work
-  - [ ] `2026-02-30` and `not-a-date` are rejected
-  - [ ] Tomorrow is rejected, while today and past dates are accepted
+  - [x] 11:30 pm in Los Angeles is still "today" there, even though it's tomorrow in UTC
+  - [x] Daylight-saving days work
+  - [x] `2026-02-30` and `not-a-date` are rejected
+  - [x] Tomorrow is rejected, while today and past dates are accepted
 - Validate:
-  - [ ] After a first sign-in, `user_settings.time_zone` shows your zone
+  - [x] After a first sign-in, `user_settings.time_zone` shows your zone
 
 ### 3.3 Save one block (server action)
 - Build: `saveBlock(date, type, data)`. It checks you're signed in, checks the date, runs Zod, upserts the entry and then upserts that one block.
 - Test: unit tests for the checks (bad date, bad type, bad data → error, nothing saved).
 - Validate:
-  - [ ] Saving the same block twice updates it; it doesn't create a duplicate (check the Table Editor)
+  - [x] Saving the same block twice updates it; it doesn't create a duplicate (check the Table Editor)
 
 ### 3.4 `/day/[date]` + `/today`
-- Build: the page renders the enabled modules in order and fills in saved blocks. `/today` redirects to today's date.
+- Build: the page renders the enabled modules in order and fills in saved blocks, with a Save button per section until 3.5 adds autosave. Previous/next day links. `/today` redirects to today's date. A header on signed-in pages with sign out.
 - Validate:
   - [ ] `/today` lands on the right date for your time zone
-  - [ ] All six sections show, with the sun and moon groupings
+  - [ ] All six sections show, in the order from `user_settings.modules`
   - [ ] `/day/<tomorrow>` and `/day/garbage` show a friendly "can't open this day" message
 
 ### 3.5 Autosave
-- Build: each section saves ~1 second after typing stops, when you leave the field and when the tab is hidden. Each shows *Saving…*, *Saved ✓* or *Couldn't save · retry*.
+- Build: each section is a card (`src/components/ui/card.tsx`) and saves ~0.8 seconds after typing stops, right away when you leave a field or tick a box, and when the tab is hidden or you move to another day. One save at a time per card. Each shows *Saving…*, *Saved ✓* or *Couldn't save · Retry* in its header. The timing logic lives in `src/features/entries/autosave/` with unit tests.
 - Validate:
   - [ ] Type, wait for "Saved ✓", refresh: the text is still there
   - [ ] Checking off a priority saves
   - [ ] DevTools → Network → Offline, then type: you see "Couldn't save · retry". Go back online and retry: it saves
-  - [ ] Type, then close the tab right away and reopen it: the text was saved
+  - [ ] Type, then close the tab right away: the browser asks "Leave site?". Stay, wait for "Saved ✓", then close
   - [ ] Editing a day from last week works
   - [ ] Typing fast doesn't send a request on every keystroke (check the Network tab)
+
+### 3.6 Write limits
+- Build: `supabase/migrations/0002_write_limits.sql`. The database itself refuses: entries dated before the day you joined or after today (a day of slack each way for time zones), more than 20 sections on one day, more than 120 writes a minute per person, and an oversized settings module list. The app applies the same date range in your own time zone (`isEditableDate` with `startDate` from settings), hides "Previous day" on your first day, and turns the database's refusals into readable messages.
+- Why in the database: anyone signed in can call Supabase's API directly with their own session and skip our server action, so limits only in the app protect nothing.
+- **Pause:** walk through the SQL before running it.
+- Test: `npm run limits-check` (dates, sections per day, rate limit, as account A calling the API directly). `rls-check` and `save-check` use today's date now.
+- Validate:
+  - [ ] `limits-check` fails before the migration and passes after it
+  - [ ] `rls-check` and `save-check` still pass
+  - [ ] `/day/<the day before you joined>` shows "Can't open this day"; on your first day there's no "Previous day" link
+
+### 3.7 Reflection prompts
+- Build: `src/features/entries/prompts/`: `prompts.ts`, 60 reflection prompts we write ourselves (40 put ideas from *Atomic Habits*, *The Courage to Be Disliked* and *Chop Wood Carry Water* into our own words, credited as "Idea from …"; 20 general), and `pick.ts`, which picks one by date, the same for everyone, going through the whole list before repeating. Add a `prompted` kind in `modules/kinds/` (data + editor + a `case` in `module-editor.tsx`), stored as `{ promptId, prompt, text }`. Each prompt has an `id` that is **never changed or reused**; the prompt text is saved too, so old answers keep their question even if the list changes. The `lesson` module becomes "Reflection" using this kind. A "Different prompt" button. Existing `{ text }` lesson blocks are read as `{ promptId: null, prompt: null, text }`.
+- Test: the same date always gives the same prompt; neighbouring days differ; every prompt is non-empty and unique; a saved prompt still shows after the list changes.
+- Validate:
+  - [ ] The prompt shows above the box, and stays the same after a refresh
+  - [ ] "Different prompt" changes it, and the new one is what's saved with your answer
+
+### 3.8 Quote of the day
+- Build: `src/features/entries/quotes/quotes.ts`: short quotes (two sentences at most, a handful per book) from *Atomic Habits*, *The Courage to Be Disliked*, *Be Water, My Friend*, *Striking Thoughts* and *Chop Wood Carry Water*, credited with author and book. Wording is copied only from the book, the author's or estate's own site, or two sources that agree word for word, noted in a comment. Picked by date with `pickForDate` (shared with prompts). Shown at the top of the day page. Nothing stored.
+- Test: same date → same quote; every quote comes up before a repeat; every quote has text and an author; none is over two sentences.
+- Validate:
+  - [ ] The quote shows under the date, with author and book
+  - [ ] Moving to another day changes it; refreshing doesn't
+  - [ ] Optional: fill in `chapter` for quotes you can find in your own copies
+
+### 3.9 How are you feeling?
+- Build: `supabase/migrations/0003_moods.sql`: `daily_moods` (`user_id`, `mood_date`, `mood`, `shared` default false, timestamps), one per user per day, RLS so only you can read and write yours. The database only accepts moods from the list, and the write limits from 0002 apply. A mood picker under the quote (`src/features/moods/`) that saves on tap; tapping it again clears it. No sharing yet; that's Phase 6.
+- **Pause:** walk through the SQL before running it.
+- Test: the mood list is validated on the server, like modules.
+- Validate:
+  - [ ] Tapping a mood saves it; tapping another changes it; refresh keeps it
+  - [ ] `npm run rls-check` (extended): B can't read or change A's mood
 
 **✅ Checkpoint 3:** you can write a full day's journal and it survives refreshes. Use it for real for a day or two before moving on. Commit.
 
@@ -205,13 +238,29 @@ No paid plans for now. That means:
 
 ## Phase 4 — History
 
-### 4.1 History list
-- Build: `/history` lists your entries, newest first. Each row shows the date and which sections are filled (not the text, so it keeps working after encryption). Each row opens `/day/[date]`.
+### 4.1 Calendar
+- Build: `/history` shows a month calendar. Days you wrote on are marked; tapping a day opens `/day/[date]`. Previous/next month, nothing before the month you joined. Emptying a section deletes its block, so "written" means something is actually there (the marks come from which blocks exist, not their text, so they keep working after encryption).
 - Validate:
-  - [ ] A new account sees a friendly empty state
-  - [ ] Entries are ordered newest first
-  - [ ] Clicking an entry opens that day, editable
-  - [ ] Account B's history doesn't show A's entries
+  - [ ] A new account sees an empty month with a friendly note
+  - [ ] Days with writing are marked; empty days aren't, including a day where everything was deleted again
+  - [ ] Tapping a day opens it, editable
+  - [ ] Account B's calendar doesn't show A's days
+
+### 4.2 Looking back
+- Build: a "Looking back" card on the day page showing what you wrote 1 week, 1 month, 3 months and 1 year earlier, when those days exist: your priorities with their ticks, and your highlights. Each links to that day. Read-only. Loads only those few dates.
+- Test: the earlier dates are right across month ends and leap years (e.g. 1 month before 31 March).
+- Validate:
+  - [ ] With an entry from a week ago, the card shows it with the right ticks
+  - [ ] With no earlier entries, the card doesn't show at all
+
+### 4.3 Stats + streaks
+- Build: on `/history`: current streak, longest streak, days written this month (e.g. 24/31) and priorities done this month. Decide what counts as a "completed" day (PLAN decision 14). The calendar marks completed days differently from days with only some writing.
+- Test: streak maths: today not written yet keeps yesterday's streak alive; a gap resets it; time zone decides the day.
+- Validate:
+  - [ ] Numbers match the calendar for a month you check by hand
+  - [ ] Missing a day resets the current streak but not the longest
+
+**Note for Phase 5:** after encryption the server can't read priorities, so "priorities done" and the looking-back card decrypt in the browser. Streaks and the calendar marks only need dates and which sections exist, so they still work on the server.
 
 **✅ Checkpoint 4:** the plain-text app is complete. Commit. This is the last safe point before encryption changes the data format.
 
@@ -232,7 +281,7 @@ The biggest phase, so it has the most pauses.
 - **Pause:** review this code carefully. It's the core of the privacy promise.
 
 ### 5.2 Migration: keys + ciphertext
-- Build: `0002_encryption.sql` adds `user_keys` with RLS, and replaces `entry_blocks.data` with `ciphertext` + `iv`. Dev data is thrown away (it's test data).
+- Build: `0004_encryption.sql` adds `user_keys` with RLS, and replaces `entry_blocks.data` with `ciphertext` + `iv`. Dev data is thrown away (it's test data).
 - **Pause:** review the SQL, then run it on dev.
 - Validate:
   - [ ] `user_keys` has RLS enabled
@@ -272,39 +321,86 @@ The biggest phase, so it has the most pauses.
 
 ---
 
-## Phase 6 — Settings, privacy, deploy
+## Phase 6 — Connections & mood
 
-### 6.1 Settings + delete account
-- Build: `/settings` with time zone, sign out and delete account (type "delete" to confirm). Deleting runs on the server with the service-role key, the only place it's used.
+See *Connections & mood* in [PLAN.md](PLAN.md). Only mood is ever shared, never journal content.
+
+### 6.1 Profiles + usernames
+- Build: `supabase/migrations/0005_social.sql`, part 1: `profiles` with RLS, and a `find_profile(username)` function that returns one exact match only. Pick a username and display name on the first visit to `/people`.
+- **Pause:** walk through the SQL before running it.
+- Test: username rules (lowercase, 3–20, `a–z 0–9 _`, reserved names like `admin` rejected).
+- Validate:
+  - [ ] Two accounts can't take the same username, in any letter case
+  - [ ] With the publishable key, listing `profiles` returns only your own row
+
+### 6.2 Connections
+- Build: `connections` with RLS. Send a request by exact username, accept, decline, cancel, remove. Decide whether v1 needs blocking (PLAN decision 13).
+- Validate:
+  - [ ] A request shows up for the other person only
+  - [ ] Only the addressee can accept; the requester can't accept their own request
+  - [ ] You can't connect to yourself, or create a second row for the same pair
+  - [ ] Removing a connection works from either side and isn't announced
+
+### 6.3 Mood + sharing choice
+- Build: sharing for the `daily_moods` table from 3.9: a read policy for accepted connections when `shared` is true, plus `user_settings.mood_sharing` (`ask` / `always`). The mood picker gets the share choice. With *ask*, it asks "Share with your connections?" after you pick; with *always*, it shares and shows "Shared · unshare". 
+- Validate:
+  - [ ] Picking a mood twice on the same day updates it
+  - [ ] *Ask every time* asks; *always share* doesn't; either way you can unshare one day
+
+### 6.4 `/people` feed
+- Build: the feed ("Marky feels sad today"), pending requests, and the connect box.
+- Validate:
+  - [ ] Shows today's or yesterday's shared moods from connections, newest first
+  - [ ] Unshared days and people with nothing shared don't appear
+  - [ ] Works at phone width
+
+### 6.5 Prove it with RLS
+- Build: extend `npm run rls-check` with a third test account, C.
+- Validate (the script prints pass/fail for each):
+  - [ ] A and B connected: B sees A's **shared** mood, and **not** an unshared one
+  - [ ] C (a stranger) sees nothing of A: no profile, no mood, no connections
+  - [ ] A pending request shows no mood in either direction
+  - [ ] After removing, B loses access straight away
+  - [ ] Nobody can read anyone else's journal tables, connected or not
+
+**✅ Checkpoint 6:** you and a friend can connect and see each other's shared mood, and nothing else. Commit.
+
+---
+
+## Phase 7 — Settings, privacy, deploy
+
+### 7.1 Settings + delete account
+- Build: `/settings` with username and display name, mood sharing, time zone, sign out and delete account (type "delete" to confirm). Deleting runs on the server with the service-role key, the only place it's used.
 - Validate:
   - [ ] Changing the time zone changes what `/today` opens
   - [ ] Deleting a test account leaves **zero rows** for it in every table, and in `auth.users`
   - [ ] The deleted account can't sign in, and its device key is cleared
   - [ ] Other accounts are untouched
 
-### 6.2 Privacy page
-- Build: `/privacy` explains what's encrypted, what the server can see (dates, section types), what happens if you lose your passphrase and recovery key, and how to delete your account.
+### 7.2 Privacy page
+- Build: `/privacy` explains what's encrypted, what the server can see (dates, section types, username, connections, moods), what your connections can see (your username, display name and shared moods, nothing else), what happens if you lose your passphrase and recovery key, and how to delete your account.
 - Validate:
   - [ ] Read it as a stranger would: is every claim true of the code?
 
-### 6.3 Production setup
-- Build: create the **prod** Supabase project (free, the second slot) and run 0001 + 0002. Enable Google sign-in and set prod URL config. Set up a free-tier email sender (e.g. Resend) as Supabase SMTP. Switch Vercel's **Production** env vars to prod and redeploy. Local stays on dev.
+### 7.3 Production setup
+- Build: create the **prod** Supabase project (free, the second slot) and run every migration in `supabase/migrations/`, in order. Enable Google sign-in and set prod URL config. Set up a free-tier email sender (e.g. Resend) as Supabase SMTP. Switch Vercel's **Production** env vars to prod and redeploy. Local stays on dev.
 - Validate:
   - [ ] Two-factor login is on for GitHub, Vercel, Supabase and Google Cloud
   - [ ] Vercel **Production** env vars point at prod; local `.env.local` still points at dev
   - [ ] The service-role key is a server-only env var (no `NEXT_PUBLIC_` prefix)
   - [ ] Supabase shows 2 active projects, still on the free plan
 
-### 6.4 Live smoke test
+### 7.4 Live smoke test
 - Validate on the live URL:
   - [ ] Google sign-in
   - [ ] Email sign-up with a real inbox: the confirmation arrives from your sender
   - [ ] Passphrase setup → write an entry → refresh: it's saved
   - [ ] A second device (your phone): unlock, and the entry shows
   - [ ] The prod Table Editor shows only ciphertext
-  - [ ] Delete that test account: zero rows left
+  - [ ] Connect two live accounts: a shared mood shows in `/people`
+  - [ ] Delete that test account: zero rows left, and it disappears from its connections
 
-**✅ Checkpoint 6: v1 is live.** Merge and tag `v1.0`.
+**✅ Checkpoint 7: v1 is live.** Merge and tag `v1.0`.
 
 **Note:** the free prod project pauses after ~1 week with no activity. Using the journal daily keeps it awake. If it pauses, unpause it from the dashboard.
 
@@ -312,4 +408,4 @@ The biggest phase, so it has the most pauses.
 
 ## After v1
 
-Each new feature (streaks, choosing modules, a mood module, export…) gets its own mini-plan in this same format: steps → checks → checkpoint.
+Each new feature (sharing goals, streaks, choosing modules, export…) gets its own mini-plan in this same format: steps → checks → checkpoint.

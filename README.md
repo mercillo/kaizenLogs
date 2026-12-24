@@ -1,6 +1,6 @@
 # KaizenLogs
 
-A small daily journal for gratitude and reflection, designed for phones first.
+A small daily journal for gratitude and reflection, designed for phones first. Connect with people you know to see how they feel each day, so you can reach out in real life. Only your mood is shared, never your journal.
 
 **Status:** in progress. Sign-in with Google or email, including password reset, works. The journal comes next. See the [plan](docs/PLAN.md) and [build steps](docs/EXECUTION.md).
 
@@ -23,7 +23,8 @@ src/
   app/            Routes: (auth) for signed-out pages, (app) for signed-in pages
   features/
     auth/         Sign-in, sign-out, session checks
-    entries/      Journal entries
+    entries/      Journal entries and the sections of a day
+    settings/     Time zone and other preferences
   components/ui/  Shared UI, such as Button
   lib/supabase/   Shared Supabase client
   proxy.ts        Refreshes the session and guards routes

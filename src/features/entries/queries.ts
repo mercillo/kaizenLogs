@@ -1,74 +1,68 @@
-import "server-only";
-import { createClient } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  type ModuleType,
+  parseBlock,
+} from "@/features/entries/modules/registry";
 
-// Every query runs as the signed-in user, so RLS limits it to their rows.
-// The user_id filters below are a second line of defense, not the only one.
+// Database calls for entries. They take the Supabase client as an argument,
+// always one signed in as the user, so RLS applies to every query.
 
-export type Entry = {
-  id: string;
-  entryDate: string;
-  body: string;
-  updatedAt: string;
-};
-
-type EntryRow = {
-  id: string;
-  entry_date: string;
-  body: string;
-  updated_at: string;
-};
-
-const COLUMNS = "id, entry_date, body, updated_at";
-
-function toEntry(row: EntryRow): Entry {
-  return {
-    id: row.id,
-    entryDate: row.entry_date,
-    body: row.body,
-    updatedAt: row.updated_at,
-  };
-}
-
-export async function getEntryForDate(
+// Saves one section of a day. Creates the day's entry first if needed.
+// Saving the same section again updates it (one block per type per day).
+export async function upsertBlock(
+  supabase: SupabaseClient,
   userId: string,
-  entryDate: string,
-): Promise<Entry | null> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("entries")
-    .select(COLUMNS)
-    .eq("user_id", userId)
-    .eq("entry_date", entryDate)
-    .maybeSingle<EntryRow>();
-  if (error) throw error;
-  return data ? toEntry(data) : null;
-}
-
-export async function listEntries(userId: string, limit = 60): Promise<Entry[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("entries")
-    .select(COLUMNS)
-    .eq("user_id", userId)
-    .order("entry_date", { ascending: false })
-    .limit(limit)
-    .returns<EntryRow[]>();
-  if (error) throw error;
-  return data.map(toEntry);
-}
-
-// One entry per day: saving again updates the same row.
-export async function saveEntry(
-  userId: string,
-  entryDate: string,
-  body: string,
+  date: string,
+  type: ModuleType,
+  data: unknown,
 ): Promise<void> {
-  const supabase = await createClient();
-  const { error } = await supabase
+  // Upserting the entry also touches its updated_at, so the day shows as
+  // edited whenever any section changes.
+  const entry = await supabase
     .from("entries")
     .upsert(
-      { user_id: userId, entry_date: entryDate, body },
+      { user_id: userId, entry_date: date },
       { onConflict: "user_id,entry_date" },
+    )
+    .select("id")
+    .single<{ id: string }>();
+  if (entry.error) throw entry.error;
+
+  const block = await supabase
+    .from("entry_blocks")
+    .upsert(
+      { entry_id: entry.data.id, user_id: userId, type, data },
+      { onConflict: "entry_id,type" },
     );
-  if (error) throw error;
+  if (block.error) throw block.error;
+}
+
+// The saved sections for one day, keyed by module type. Empty if the day
+// has no entry yet. Content that no longer fits its module (for example
+// after a limit changed) is left out rather than shown half-broken.
+export async function getBlocksForDate(
+  supabase: SupabaseClient,
+  date: string,
+): Promise<Partial<Record<ModuleType, unknown>>> {
+  const entry = await supabase
+    .from("entries")
+    .select("id")
+    .eq("entry_date", date)
+    .maybeSingle<{ id: string }>();
+  if (entry.error) throw entry.error;
+  if (!entry.data) return {};
+
+  const blocks = await supabase
+    .from("entry_blocks")
+    .select("type, data")
+    .eq("entry_id", entry.data.id)
+    .returns<{ type: string; data: unknown }[]>();
+  if (blocks.error) throw blocks.error;
+
+  const result: Partial<Record<ModuleType, unknown>> = {};
+  for (const block of blocks.data) {
+    const parsed = parseBlock(block.type, block.data);
+    if (parsed.ok) result[parsed.type] = parsed.data;
+  }
+  return result;
 }

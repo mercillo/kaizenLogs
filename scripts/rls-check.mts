@@ -2,7 +2,7 @@
 //
 // Signs in as two test accounts (A and B) with the publishable key, exactly
 // like the app does, then has B try to read, change and delete A's rows.
-// Uses a fixed test date and cleans up after itself.
+// Uses today's date (UTC) and cleans up after itself.
 //
 // Run: npm run rls-check
 // Needs in .env.local (never commit these):
@@ -10,7 +10,9 @@
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-const TEST_DATE = "2000-01-01";
+// Today in UTC: the database only accepts entries from the day the account
+// was created onwards (migration 0002), so a fixed old date won't do.
+const TEST_DATE = new Date().toISOString().slice(0, 10);
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -51,6 +53,7 @@ async function signIn(name: keyof typeof accounts) {
 async function removeTestEntry(client: SupabaseClient) {
   // Blocks go with it (on delete cascade).
   await client.from("entries").delete().eq("entry_date", TEST_DATE);
+  await client.from("daily_moods").delete().eq("mood_date", TEST_DATE);
 }
 
 async function main() {
@@ -178,7 +181,7 @@ async function main() {
 
     const bInsert = await b.client
       .from("entries")
-      .insert({ user_id: a.userId, entry_date: "2000-01-02" });
+      .insert({ user_id: a.userId, entry_date: TEST_DATE });
     check(
       "B inserting an entry as A is rejected",
       !!bInsert.error,
@@ -202,6 +205,63 @@ async function main() {
       "A second entry for the same day is rejected",
       duplicate.error?.code === "23505",
       duplicate.error?.code,
+    );
+
+    // --- Moods (migration 0003) -----------------------------------------
+    const mood = await a.client
+      .from("daily_moods")
+      .insert({ mood_date: TEST_DATE, mood: "calm" });
+    check("A sets their mood", !mood.error, mood.error?.message);
+
+    const bMood = await b.client
+      .from("daily_moods")
+      .select("mood")
+      .eq("user_id", a.userId);
+    check(
+      "B can't see A's mood",
+      bMood.data?.length === 0,
+      bMood.error?.message,
+    );
+
+    const bMoodUpdate = await b.client
+      .from("daily_moods")
+      .update({ mood: "angry", shared: true })
+      .eq("user_id", a.userId)
+      .select("mood");
+    check(
+      "B changing A's mood changes nothing",
+      bMoodUpdate.data?.length === 0,
+      bMoodUpdate.error?.message,
+    );
+
+    const bMoodInsert = await b.client
+      .from("daily_moods")
+      .insert({ user_id: a.userId, mood_date: TEST_DATE, mood: "sad" });
+    check(
+      "B setting a mood as A is rejected",
+      !!bMoodInsert.error,
+      bMoodInsert.error?.code,
+    );
+
+    const ownMood = await a.client
+      .from("daily_moods")
+      .select("mood, shared")
+      .eq("mood_date", TEST_DATE)
+      .single();
+    check(
+      "A's mood is unchanged and not shared",
+      ownMood.data?.mood === "calm" && ownMood.data?.shared === false,
+      JSON.stringify(ownMood.data),
+    );
+
+    const freeText = await a.client
+      .from("daily_moods")
+      .update({ mood: "secretly I'm not ok" })
+      .eq("mood_date", TEST_DATE);
+    check(
+      "A mood that isn't on the list is rejected",
+      freeText.error?.code === "23514",
+      freeText.error?.code,
     );
 
     const anon = await newClient().from("entries").select("id");
