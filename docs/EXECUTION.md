@@ -225,7 +225,7 @@ No paid plans for now. That means:
   - [ ] Optional: fill in `chapter` for quotes you can find in your own copies
 
 ### 3.9 How are you feeling?
-- Build: `supabase/migrations/0003_moods.sql`: `daily_moods` (`user_id`, `mood_date`, `mood`, `shared` default false, timestamps), one per user per day, RLS so only you can read and write yours. A mood picker at the top of the day page that saves on tap. Decide the mood list (PLAN decision 12). No sharing yet; that's Phase 6.
+- Build: `supabase/migrations/0003_moods.sql`: `daily_moods` (`user_id`, `mood_date`, `mood`, `shared` default false, timestamps), one per user per day, RLS so only you can read and write yours. The database only accepts moods from the list, and the write limits from 0002 apply. A mood picker under the quote (`src/features/moods/`) that saves on tap; tapping it again clears it. No sharing yet; that's Phase 6.
 - **Pause:** walk through the SQL before running it.
 - Test: the mood list is validated on the server, like modules.
 - Validate:

@@ -2,7 +2,7 @@
 
 import { Card, CardHeader } from "@/components/ui/card";
 import { saveBlock } from "@/features/entries/actions";
-import type { AutosaveStatus } from "@/features/entries/autosave/autosaver";
+import { SaveStatus } from "@/features/entries/autosave/save-status";
 import { useAutosave } from "@/features/entries/autosave/use-autosave";
 import { ModuleEditor } from "@/features/entries/components/module-editor";
 import { type ModuleType, modules } from "@/features/entries/modules/registry";
@@ -51,32 +51,5 @@ export function SectionEditor({ date, type, initial }: Props) {
         </p>
       )}
     </Card>
-  );
-}
-
-function SaveStatus({
-  status,
-  onRetry,
-}: {
-  status: AutosaveStatus;
-  onRetry: () => void;
-}) {
-  return (
-    <p aria-live="polite" className="shrink-0 text-sm text-foreground/60">
-      {(status.kind === "pending" || status.kind === "saving") && "Saving…"}
-      {status.kind === "saved" && "Saved ✓"}
-      {status.kind === "error" && (
-        <span className="text-red-500">
-          Couldn&apos;t save ·{" "}
-          <button
-            type="button"
-            onClick={onRetry}
-            className="cursor-pointer font-medium underline underline-offset-2"
-          >
-            Retry
-          </button>
-        </span>
-      )}
-    </p>
   );
 }

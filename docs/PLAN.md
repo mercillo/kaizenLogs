@@ -240,7 +240,7 @@ Not planned yet; these rules keep the door open.
 | 9 | ~~Privacy policy page~~ | **Decided:** `/privacy` before prod; explains the encryption promise | |
 | 10 | ~~How people connect~~ | **Decided (2026-12-24):** both must accept; find by exact username only | |
 | 11 | ~~Sharing mood~~ | **Decided (2026-12-24):** choose each day; setting for *ask every time* or *always share*; only mood is shared | |
-| 12 | Mood list | Draft list above, or your own | Decide at 3.9 |
+| 12 | ~~Mood list~~ | **Decided (2026-12-24):** happy, calm, grateful, tired, stressed, anxious, sad, angry; checked by the database | |
 | 13 | Blocking | Removing is enough for v1, or add block so a removed person can't send a new request | Decide at 6.2 |
 | 14 | What counts as a completed day | Wrote anything / every priority ticked / every section filled | Decide at 4.3 |
 

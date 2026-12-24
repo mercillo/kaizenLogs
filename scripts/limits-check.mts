@@ -34,6 +34,7 @@ async function insertEntry(date: string) {
 }
 
 async function cleanup() {
+  await supabase.from("daily_moods").delete().eq("mood_date", "2000-01-01");
   await supabase
     .from("entries")
     .delete()
@@ -65,6 +66,15 @@ async function main() {
     const today = await insertEntry(TODAY);
     check("Today is allowed", !today.error, today.error?.code);
     const entryId = today.data?.[0]?.id as string;
+
+    const oldMood = await supabase
+      .from("daily_moods")
+      .insert({ mood_date: "2000-01-01", mood: "calm" });
+    check(
+      "A mood from before the account existed is refused",
+      oldMood.error?.code === "23514",
+      oldMood.error?.code ?? "saved",
+    );
 
     // 2. Sections per day: 20 made-up types fit, the 21st doesn't.
     const types = Array.from(

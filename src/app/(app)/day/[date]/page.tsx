@@ -13,6 +13,8 @@ import { QuoteOfTheDay } from "@/features/entries/components/quote-of-the-day";
 import { SectionEditor } from "@/features/entries/components/section-editor";
 import { isModuleType, modules } from "@/features/entries/modules/registry";
 import { getBlocksForDate } from "@/features/entries/queries";
+import { MoodPicker } from "@/features/moods/components/mood-picker";
+import { getMoodForDate } from "@/features/moods/queries";
 import { getMySettings } from "@/features/settings/queries";
 import { createClient } from "@/lib/supabase/server";
 
@@ -44,7 +46,11 @@ async function Day({ date }: { date: string }) {
     return <CantOpenDay />;
   }
 
-  const blocks = await getBlocksForDate(await createClient(), date);
+  const supabase = await createClient();
+  const [blocks, mood] = await Promise.all([
+    getBlocksForDate(supabase, date),
+    getMoodForDate(supabase, date),
+  ]);
   // Your modules in your order. A retired module only shows on days that
   // already have it.
   const sections = settings.modules
@@ -64,6 +70,8 @@ async function Day({ date }: { date: string }) {
       </header>
 
       <QuoteOfTheDay date={date} />
+
+      <MoodPicker key={date} date={date} initial={mood} />
 
       {sections.map((type) => (
         <SectionEditor
