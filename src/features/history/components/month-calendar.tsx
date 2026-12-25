@@ -12,8 +12,8 @@ type Props = {
 
 const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
 
-// A month grid. Days you wrote on are filled in, with your mood if you
-// picked one. Days you can open are links; days before your journal began
+// A month grid. Days that count (you wrote anything, even just a mood) are
+// filled in, with your mood if you picked one. Days you can open are links; days before your journal began
 // or after today are greyed out.
 export function MonthCalendar({
   month,

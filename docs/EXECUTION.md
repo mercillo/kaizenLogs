@@ -270,27 +270,20 @@ No paid plans for now. That means:
   - [ ] Collapsing a card stays collapsed after a refresh
 
 ### 4.5 Goals on the day page + end-of-period review
-- Build: a collapsed "Your goals" card on the day page: this year's, quarter's and month's goals with status and due date, read-only, with an "Edit goals" link. In the last 3 days of a month, quarter or year and the first 3 days of the next, a review card on the day page, e.g. "January in review": that period's goals with their statuses to update, its "How did it go?" box, and a link to set the next period's goals. (Reviewing on `/goals` works any time too.)
+- Build: a "Your goals" card on the day page, collapsed by default and remembering whether you opened it: this year's, quarter's and month's goals with status and due date, read-only, with an "Edit goals" link. In the last 3 days of a month, quarter or year and the first 3 days of the next, a review card on the day page, e.g. "January in review": that period's goals with their statuses to update, its "How did it go?" box, and a link to set the next period's goals. (Reviewing on `/goals` works any time too.)
 - Test: which reviews show on which days (end of March shows month *and* quarter; 31 December shows month, quarter and year; 2 January still shows them; 10 January shows none).
 - Validate:
   - [ ] Opening `/day/<last day of a month>` shows the month's review card; updating a status there shows on `/goals`
   - [ ] The goals card is collapsed by default and doesn't crowd the page
 
-### 4.6 Link a priority to a goal (optional)
-- Build: each priority row gets a small "Goal" picker listing this month's, quarter's and year's goals (or none). Stored as an optional `goalId` on the checklist item. `/goals` shows "worked on N days" per goal, counted from linked priorities.
-- Test: a priority without a goal saves exactly as before; a link to a goal that was later removed shows as unlinked, not an error.
+### 4.6 Stats + streaks
+- Build: on `/history`, two numbers: **current streak** (days in a row up to today; if today isn't written yet, yesterday's streak is still alive) and **days written this month** out of the days you could have written (e.g. 12/24). A day counts when you wrote anything at all, even just a mood (PLAN decision 14), and the calendar fills those days in. No priorities count: people often don't tick them off.
+- Test: streak maths: today not written yet keeps yesterday's streak alive; a gap resets it; it crosses months and years; the month you joined counts from your first day.
 - Validate:
-  - [ ] Link a priority today and one yesterday to the same goal: the goals page says 2 days
-  - [ ] Unlinking drops the count
+  - [ ] Picking only a mood today makes the streak 1 and fills today in on the calendar
+  - [ ] The numbers match the calendar for a month you check by hand
 
-### 4.7 Stats + streaks
-- Build: on `/history`: current streak, longest streak, days written this month (e.g. 24/31) and priorities done this month. Decide what counts as a "completed" day (PLAN decision 14). Also count goals done this month and year. The calendar marks completed days differently from days with only some writing.
-- Test: streak maths: today not written yet keeps yesterday's streak alive; a gap resets it; time zone decides the day.
-- Validate:
-  - [ ] Numbers match the calendar for a month you check by hand
-  - [ ] Missing a day resets the current streak but not the longest
-
-**Note for Phase 5:** after encryption the server can't read priorities or goals, so "priorities done", the looking-back card, goals, reviews and the "worked on N days" counts decrypt in the browser. Streaks and the calendar marks only need dates and which sections exist, so they still work on the server.
+**Note for Phase 5:** after encryption the server can't read what's inside a section (PLAN decision 16), so the looking-back card, goals, the "x/y done" count and reviews decrypt in the browser. Streaks and the calendar only need dates, which sections exist and moods, so they still work on the server.
 
 **✅ Checkpoint 4:** the plain-text app is complete. Commit. This is the last safe point before encryption changes the data format.
 
@@ -310,11 +303,14 @@ The biggest phase, so it has the most pauses.
   - [ ] The recovery key unwraps the same journal key
 - **Pause:** review this code carefully. It's the core of the privacy promise.
 
-### 5.2 Migration: keys + ciphertext
-- Build: `0005_encryption.sql` adds `user_keys` with RLS, and replaces `entry_blocks.data` with `ciphertext` + `iv`. Dev data is thrown away (it's test data).
+### 5.2 Migration: keys + ciphertext (expand)
+- Build: `0005_encryption.sql` adds `user_keys` with RLS, adds `entry_blocks.ciphertext` + `iv` (both empty allowed), and lets `data` be empty too, with a check that each row has `data`, or `ciphertext` + `iv`, or both (both happens when live saves a section the branch wrote). **Nothing is deleted**, so the live site keeps working on `main`'s code while Phase 5 is built (dev is shared with it; see Phase 7's "expand, then contract").
+- From here the branch only reads and writes `ciphertext` (and sets `data` to null when it saves); old plaintext rows look empty to it.
+- Known overlap while both versions run: a section saved by the branch looks empty on the live site (`main` skips blocks it can't parse; no crash). Editing or emptying that same section on live overwrites or deletes it. Only the test accounts are affected, so don't use the same account on both for the same day.
 - **Pause:** review the SQL, then run it on dev.
 - Validate:
   - [ ] `user_keys` has RLS enabled
+  - [ ] The live site still saves and loads
   - [ ] Re-run `npm run rls-check` (updated for `user_keys`): all checks pass
 
 ### 5.3 First-time setup
@@ -347,7 +343,19 @@ The biggest phase, so it has the most pauses.
   - [ ] All old entries still open
   - [ ] **Resetting the login password (1.3) doesn't affect the journal**
 
-**✅ Checkpoint 5:** you can't read the journal from the database. Run `/security-review` on the encryption code before committing. Commit.
+Run `/security-review` on the encryption code, commit, then push, PR and merge, so the live site runs the encrypted code before 5.7.
+
+### 5.7 Remove the plaintext (contract)
+- Only after Phase 5 is merged and the live site runs it.
+- Optional: export your plaintext entries to a local JSON file first (gitignored, never committed). It's a copy to keep, not something to import back.
+- Build: `0006_drop_plaintext.sql` deletes rows that still have `data`, drops the `data` column, and makes `ciphertext` + `iv` required. Dev data written before Phase 5 is gone (it's test data; prod starts encrypted in Phase 7, so plaintext is never migrated).
+- **Pause:** review the SQL, then run it on dev.
+- Validate:
+  - [ ] `entry_blocks` has no `data` column, and every row has `ciphertext` + `iv`
+  - [ ] The live site still saves and loads
+  - [ ] `npm run rls-check`, `save-check` and `limits-check` pass
+
+**✅ Checkpoint 5:** you can't read the journal from the database. Commit.
 
 ---
 
@@ -356,7 +364,7 @@ The biggest phase, so it has the most pauses.
 See *Connections & mood* in [PLAN.md](PLAN.md). Only mood is ever shared, never journal content.
 
 ### 6.1 Profiles + usernames
-- Build: `supabase/migrations/0006_social.sql`, part 1: `profiles` with RLS, and a `find_profile(username)` function that returns one exact match only. Pick a username and display name on the first visit to `/people`.
+- Build: `supabase/migrations/0007_social.sql`, part 1: `profiles` with RLS, and a `find_profile(username)` function that returns one exact match only. Pick a username and display name on the first visit to `/people`.
 - **Pause:** walk through the SQL before running it.
 - Test: username rules (lowercase, 3–20, `a–z 0–9 _`, reserved names like `admin` rejected).
 - Validate:
@@ -439,4 +447,14 @@ See *Connections & mood* in [PLAN.md](PLAN.md). Only mood is ever shared, never 
 
 ## After v1
 
-Each new feature (sharing goals, streaks, choosing modules, export…) gets its own mini-plan in this same format: steps → checks → checkpoint.
+Each new feature (sharing goals, choosing modules, export…) gets its own mini-plan in this same format: steps → checks → checkpoint.
+
+**Ready to go** (planned during Phase 4, set aside for v1):
+
+### Link a priority to a goal (optional)
+- Build: each priority row gets a small "Goal" picker listing this month's, quarter's and year's goals (or none). Stored as an optional `goalId` on the checklist item. `/goals` shows "worked on N days" per goal, counted from linked priorities.
+- Test: a priority without a goal saves exactly as before; a link to a goal that was later removed shows as unlinked, not an error.
+- Validate:
+  - [ ] Link a priority today and one yesterday to the same goal: the goals page says 2 days
+  - [ ] Unlinking drops the count
+

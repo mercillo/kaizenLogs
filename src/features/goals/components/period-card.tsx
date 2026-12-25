@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useId } from "react";
 import { Card } from "@/components/ui/card";
 import { SaveStatus } from "@/features/entries/autosave/save-status";
@@ -11,7 +12,7 @@ import { savePeriodBlock } from "@/features/goals/actions";
 import type { GoalPeriod } from "@/features/goals/periods";
 import { periodSections } from "@/features/goals/registry";
 import { GoalsEditor } from "./goals-editor";
-import { useCollapsed } from "./use-collapsed";
+import { RememberedDetails } from "./remembered-details";
 
 type Props = {
   period: GoalPeriod;
@@ -21,6 +22,10 @@ type Props = {
   today: string;
   goals: unknown;
   review: unknown;
+  // Where collapsing is remembered; by default per kind of period.
+  collapseKey?: string;
+  // e.g. "Set January's goals" on a review card.
+  next?: { href: string; label: string };
 };
 
 // One year, quarter or month: its goals and a "How did it go?" review, each
@@ -34,11 +39,11 @@ export function PeriodCard({
   today,
   goals,
   review,
+  collapseKey,
+  next,
 }: Props) {
   const sections = periodSections[period];
   const id = useId();
-  const [collapsed, setCollapsed] = useCollapsed(`goals-collapsed:${period}`);
-
   const initialGoals = sections.goals.read(goals);
   const initialReview = sections.review.read(review);
   const goalsSave = useAutosave<GoalsData>(initialGoals, (data) =>
@@ -51,13 +56,8 @@ export function PeriodCard({
 
   return (
     <Card aria-labelledby={`${id}-title`}>
-      <details
-        open={!collapsed}
-        onToggle={(e) => {
-          if (e.currentTarget.open === collapsed) {
-            setCollapsed(!e.currentTarget.open);
-          }
-        }}
+      <RememberedDetails
+        storageKey={collapseKey ?? `goals-collapsed:${period}`}
         className="group flex flex-col"
       >
         <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
@@ -140,8 +140,17 @@ export function PeriodCard({
               </p>
             )}
           </div>
+
+          {next && (
+            <Link
+              href={next.href}
+              className="self-start text-sm font-medium underline underline-offset-4"
+            >
+              {next.label} →
+            </Link>
+          )}
         </div>
-      </details>
+      </RememberedDetails>
     </Card>
   );
 }

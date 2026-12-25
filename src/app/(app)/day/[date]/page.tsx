@@ -15,7 +15,20 @@ import { isModuleType, modules } from "@/features/entries/modules/registry";
 import {
   getBlocksForDate,
   getBlocksForDates,
+  getPeriodBlocks,
 } from "@/features/entries/queries";
+import { GoalsSummary } from "@/features/goals/components/goals-summary";
+import { PeriodCard } from "@/features/goals/components/period-card";
+import {
+  GOAL_PERIODS,
+  periodLabel,
+  periodRange,
+  periodStart,
+  reviewsDue,
+  shiftPeriod,
+} from "@/features/goals/periods";
+import { periodSections } from "@/features/goals/registry";
+import { isEditablePeriod } from "@/features/goals/validate";
 import {
   type LookBackDay,
   LookingBack,
@@ -56,7 +69,16 @@ async function Day({ date }: { date: string }) {
 
   const supabase = await createClient();
   const earlier = lookBackDates(date);
-  const [blocks, mood, earlierBlocks] = await Promise.all([
+  // This day's year, quarter and month (for "Your goals"), and any that are
+  // due a review (for the review cards).
+  const goalPeriods = GOAL_PERIODS.map((period) => ({
+    period,
+    start: periodStart(period, date),
+  }));
+  const reviews = reviewsDue(date).filter(({ period, start }) =>
+    isEditablePeriod(period, start, settings),
+  );
+  const [blocks, mood, earlierBlocks, periodBlocks] = await Promise.all([
     getBlocksForDate(supabase, date),
     getMoodForDate(supabase, date),
     getBlocksForDates(
@@ -64,7 +86,16 @@ async function Day({ date }: { date: string }) {
       earlier.map((day) => day.date),
       ["priority", "highlights"],
     ),
+    getPeriodBlocks(
+      supabase,
+      [...goalPeriods, ...reviews].map(({ period, start }) => ({
+        period,
+        date: start,
+      })),
+    ),
   ]);
+  const savedFor = (period: string, start: string) =>
+    periodBlocks[`${period}:${start}`] ?? {};
   // getBlocksForDates already checked each section against its shape.
   const lookBack = earlier.map(
     (day) => ({ ...day, ...earlierBlocks[day.date] }) as LookBackDay,
@@ -90,6 +121,39 @@ async function Day({ date }: { date: string }) {
       <QuoteOfTheDay date={date} />
 
       <MoodPicker key={date} date={date} initial={mood} />
+
+      {reviews.map(({ period, start }) => {
+        const next = shiftPeriod(period, start, 1);
+        return (
+          <PeriodCard
+            key={`review-${period}:${start}`}
+            period={period}
+            start={start}
+            title={`${periodLabel(period, start)} in review`}
+            subtitle={periodRange(period, start)}
+            today={today}
+            goals={savedFor(period, start).goals}
+            review={savedFor(period, start).review}
+            collapseKey={`review-collapsed:${period}:${start}`}
+            next={{
+              href: `/goals?month=${next.slice(0, 7)}`,
+              label: `Set ${periodLabel(period, next)}'s goals`,
+            }}
+          />
+        );
+      })}
+
+      <GoalsSummary
+        date={date}
+        today={today}
+        periods={goalPeriods.map(({ period, start }) => ({
+          period,
+          start,
+          goals: periodSections[period].goals.read(
+            savedFor(period, start).goals,
+          ),
+        }))}
+      />
 
       {sections.map((type) => (
         <SectionEditor

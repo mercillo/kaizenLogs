@@ -81,3 +81,24 @@ export function dueLabel(today: string, due: string): string {
   if (days > 0) return `due in ${days} day${days === 1 ? "" : "s"}`;
   return `${-days} day${days === -1 ? "" : "s"} overdue`;
 }
+
+// The periods to review on a given day: in the last 3 days of a year,
+// quarter or month, that period; in the first 3 days of the next, the one
+// that just ended. E.g. 31 Dec: December, Q4 and the year; 2 Jan: the
+// same; 10 Jan: none.
+export const REVIEW_DAYS = 3;
+
+export function reviewsDue(
+  isoDate: string,
+): { period: GoalPeriod; start: string }[] {
+  const due: { period: GoalPeriod; start: string }[] = [];
+  for (const period of GOAL_PERIODS) {
+    const start = periodStart(period, isoDate);
+    if (daysUntil(isoDate, periodEnd(period, start)) < REVIEW_DAYS) {
+      due.push({ period, start });
+    } else if (daysUntil(start, isoDate) < REVIEW_DAYS) {
+      due.push({ period, start: shiftPeriod(period, start, -1) });
+    }
+  }
+  return due;
+}

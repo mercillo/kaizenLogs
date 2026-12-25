@@ -3,8 +3,8 @@
 import { useSyncExternalStore } from "react";
 
 // Whether something is collapsed, remembered on this device. The server
-// (and the browser's first render) always see "open", then the saved
-// choice applies; useSyncExternalStore makes that switch without a
+// (and the browser's first render) use the default, then the saved choice
+// applies; useSyncExternalStore makes that switch without a
 // mismatch between server and browser.
 const listeners = new Set<() => void>();
 
@@ -17,11 +17,14 @@ function subscribe(listener: () => void) {
   };
 }
 
-export function useCollapsed(key: string) {
+export function useCollapsed(key: string, collapsedByDefault = false) {
   const collapsed = useSyncExternalStore(
     subscribe,
-    () => localStorage.getItem(key) === "1",
-    () => false,
+    () => {
+      const saved = localStorage.getItem(key);
+      return saved === null ? collapsedByDefault : saved === "1";
+    },
+    () => collapsedByDefault,
   );
   function setCollapsed(value: boolean) {
     localStorage.setItem(key, value ? "1" : "0");
