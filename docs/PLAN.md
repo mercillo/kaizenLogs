@@ -42,7 +42,7 @@ A small daily journal inspired by _Chop Wood, Carry Water_: gratitude, reflectio
 | `/today` | Signed in | Redirects to `/day/<today in your time zone>` |
 | `/day/[date]` | Signed in | One day's entry. Any past day or today is editable; future dates are refused. Autosaves |
 | `/goals` | Signed in | This year's, quarter's and month's goals (collapsible), with statuses, optional due dates and a "How did it go?" review for each. Previous/next, and the next period open so you can plan ahead |
-| `/history` | Signed in | Month calendar with written days marked, streaks and stats; each day opens `/day/[date]` |
+| `/history` | Signed in | Current streak and days written this month, and a month calendar with written days marked; each day opens `/day/[date]` |
 | `/people` | Signed in | Today's moods from your connections, plus requests to accept and a box to connect by exact username. Asks you to pick a username on first visit |
 | `/settings` | Signed in | Username and display name, mood sharing (*ask every time* or *always share*), time zone, sign out, **delete account** (type "delete" to confirm; removes every row via cascade) |
 | `/privacy` | Everyone | Privacy policy: what's encrypted, what the server and your connections can see, what happens if you lose your passphrase |
@@ -118,7 +118,7 @@ export const modules = {
 - **One `/goals` page** for setting and editing them: this year, quarter and month as collapsible cards, with previous/next, and the next period open so you can plan ahead.
 - **On the day page**, a small "Your goals" card, collapsed by default and read-only, with an "Edit goals" link. Writing your day stays uncluttered.
 - **Reviewing a period, two ways:** each month, quarter and year has a "How did it go?" box on `/goals`, usable any time; and in the last 3 days of a period and the first 3 of the next, the day page shows a review card ("January in review") with its goals to update and that box.
-- **Optional link from a daily priority to a goal** (`goalId` on the priority); `/goals` shows how many days you worked on each goal. Nothing requires linking.
+- **Later (after v1): optional link from a daily priority to a goal** (`goalId` on the priority), so `/goals` can show how many days you worked on each goal. Goal ids are already stable, so it can be added without changing saved goals.
 - **Stored like the journal:** a month, quarter or year is an `entries` row with `period` set, and its goals and review are blocks (a new `goals` kind, `{ items: [{ id, text, status, due }] }`, and a text block). So autosave, write limits, RLS and Phase 5 encryption cover goals with no extra code, and a weekly review could be added the same way. Goal ids are random and never reused, so links survive rewording and reordering.
 
 ### Data
@@ -143,7 +143,7 @@ Supabase already has a users table (`auth.users`). The app adds:
 | `entry_id` | Which entry (links to `entries`) |
 | `user_id` | Whose block. Copied from the entry so RLS is a simple `user_id = auth.uid()`; a foreign key on `(entry_id, user_id)` keeps it matching the entry |
 | `type` | Module key, e.g. `grateful`; `unique (entry_id, type)`. Page order comes from `user_settings.modules` |
-| `ciphertext`, `iv` | The block's content, encrypted in the browser (see Privacy). Before Milestone 5 this is a plain `data jsonb` |
+| `ciphertext`, `iv` | The block's content, encrypted in the browser (see Privacy). Before Milestone 5 this is a plain `data jsonb`; during Milestone 5 both exist, and `data` is dropped at the end (see Privacy) |
 
 **`user_settings`**
 
@@ -173,8 +173,16 @@ Supabase already has a users table (`auth.users`). The app adds:
 
 **`user_keys`**: `user_id`, `kdf_salt`, `kdf_iterations`, `wrapped_key`, `wrapped_key_iv`, `recovery_wrapped_key`, `recovery_iv`
 
-**Readable by the server (on purpose):** dates, module types, block sizes. That's enough for streaks and reminders. Also the social layer: username, display name, connections, and your mood for each day (see Connections & mood).
-**Not readable:** anything the user wrote in the journal.
+**What's encrypted and what isn't** (decision 16): encrypt **what you write**, leave **when you wrote** readable.
+
+| Encrypted (only you can read it) | Readable by the server, on purpose |
+|---|---|
+| Every block's content, as one unit: section text, list items, checklist ticks, the prompt you answered, goal text, status and due dates, reviews | Which days, months, quarters and years have entries, and which sections each has (calendar, streak, write limits) |
+| | Block sizes |
+| | Your mood for each day (connections read it; see Connections & mood) |
+| | Account details: settings, time zone, join date, and the social layer (username, display name, connections) |
+
+Counts like a goal card's "x/y done" are worked out in the browser after decrypting. `/privacy` says it plainly: *"We can't read what you write. We can see which days you wrote and your mood."*
 
 **Tradeoffs we accept:**
 - Lost passphrase **and** lost recovery key = journal gone. The UI must say this plainly.
@@ -211,7 +219,7 @@ type in a section → ~1s after typing stops (or on leaving the field / closing 
 - **Removing a connection is silent.** The other person isn't notified and loses access straight away.
 - Mood is **not encrypted**, since connections must read it. The journal stays encrypted. `/privacy` says this plainly.
 
-**Tables** (`daily_moods` arrives in migration 0003 in Phase 3, private only; the rest in migration 0006)
+**Tables** (`daily_moods` arrives in migration 0003 in Phase 3, private only; the rest in migration 0007)
 
 | Table | Columns | Who can read it (RLS) |
 |---|---|---|
@@ -253,10 +261,11 @@ Not planned yet; these rules keep the door open.
 | 11 | ~~Sharing mood~~ | **Decided (2026-12-24):** choose each day; setting for *ask every time* or *always share*; only mood is shared | |
 | 12 | ~~Mood list~~ | **Decided (2026-12-24):** happy, calm, grateful, tired, stressed, anxious, sad, angry; checked by the database | |
 | 13 | Blocking | Removing is enough for v1, or add block so a removed person can't send a new request | Decide at 6.2 |
-| 14 | What counts as a completed day | Wrote anything / every priority ticked / every section filled | Decide at 4.7 |
-| 15 | ~~Goals~~ | **Decided (2026-12-24):** yearly, quarterly and monthly; status + optional due date (no "why"); one `/goals` page, collapsed card on the day page; review any time on `/goals` and via a card at each period's end; optional link from a daily priority; built on `entries.period` | |
+| 14 | ~~What counts as a completed day~~ | **Decided (2026-12-24):** you wrote anything at all, even just a mood. Stats: current streak and days written this month only (no priorities count) | |
+| 15 | ~~Goals~~ | **Decided (2026-12-24):** yearly, quarterly and monthly; status + optional due date (no "why"); one `/goals` page, collapsed card on the day page; review any time on `/goals` and via a card at each period's end; built on `entries.period`. Linking a priority to a goal moved to after v1 | |
+| 16 | ~~What to encrypt~~ | **Decided (2026-12-24):** content only. Every block's content is encrypted; dates, which sections exist, block sizes and moods stay readable, so the calendar, streak, write limits and the mood feed keep working on the server. Plaintext journal data is never migrated: dev data is test data, and prod (Phase 7) starts encrypted | |
 
-Decisions 13 and 14 are still open; 14 is needed at 4.7, 13 not before Phase 6.
+Decision 13 is still open; it isn't needed before Phase 6.
 
 ---
 
@@ -270,7 +279,7 @@ Each one ends with something you can run, plus a check that it works.
 | 1 | **Login** | `/login`, callback, `proxy.ts`, sign out (copied from the old version); then sign-up, email confirmation, forgot/reset password | You can sign in and out locally with Google and with email | OAuth flow, session cookies, protecting routes, email auth flows |
 | 2 | **Database** | `entries`, `entry_blocks`, `user_settings` + RLS (walked through together before running) | A second account can't see your rows | Tables, unique constraints, RLS policies |
 | 3 | **Today page** | Module registry, form, Zod, server action, save + edit (plain `data jsonb`, dev only) | Entry saves and survives a refresh | Server actions, validation on both sides |
-| 4 | **History + goals** | Calendar, looking back (1 week / 1 month / 3 months / 1 year ago); yearly, quarterly and monthly goals with reviews, optionally linked from daily priorities; streaks and stats | Past days show on the calendar; streaks match by hand; a linked goal counts the days you worked on it | Date maths, aggregating, empty states, evolving a schema |
+| 4 | **History + goals** | Calendar, looking back (1 week / 1 month / 3 months / 1 year ago); yearly, quarterly and monthly goals with reviews; streaks and stats | Past days show on the calendar; goals can be set ahead and reviewed; streaks match by hand | Date maths, aggregating, empty states, evolving a schema |
 | 5 | **Encryption** | `user_keys`, passphrase setup, unlock, encrypt/decrypt blocks, recovery key | DB shows only ciphertext; entries open on a second browser with the passphrase | Web Crypto, key derivation, key wrapping |
 | 6 | **Connections & mood** | `profiles`, `connections`, `daily_moods` + RLS, username, requests, mood picker with share choice, `/people` feed | A connection sees your shared mood; a stranger, a pending request and an unshared day see nothing | RLS across users, security-definer functions, privacy by design |
 | 7 | **Deploy** | `/settings` (delete account), `/privacy`, prod Supabase project, email sender (SMTP) | Works on the live URL with Google and email sign-in; deleting a test account leaves no rows | Env vars per environment, OAuth redirect URLs for prod |
