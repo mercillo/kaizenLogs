@@ -6,12 +6,12 @@ import { getUserId } from "@/features/auth/user";
 import {
   formatMonth,
   isValidMonth,
-  monthDays,
   monthOf,
   shiftMonth,
   todayIn,
 } from "@/features/entries/dates";
 import { getWrittenDays } from "@/features/entries/queries";
+import { currentStreak, monthProgress } from "@/features/history/stats";
 import { MonthCalendar } from "@/features/history/components/month-calendar";
 import { getMoodsBetween } from "@/features/moods/queries";
 import { getMySettings } from "@/features/settings/queries";
@@ -47,15 +47,17 @@ async function History({ month: requested }: { month?: string }) {
     return <CantOpenMonth />;
   }
 
-  const days = monthDays(month);
-  const from = days[0];
-  const to = days.at(-1)!;
+  // Everything since your journal started: the streak can reach back past
+  // this month, and any month you can open is inside this range.
   const supabase = await createClient();
   const [written, moods] = await Promise.all([
-    getWrittenDays(supabase, from, to),
-    getMoodsBetween(supabase, from, to),
+    getWrittenDays(supabase, settings.startDate, today),
+    getMoodsBetween(supabase, settings.startDate, today),
   ]);
-  const isEmpty = written.size === 0 && Object.keys(moods).length === 0;
+  // A day counts when you wrote anything, even just your mood.
+  const counted = new Set([...written, ...Object.keys(moods)]);
+  const streak = currentStreak(counted, today);
+  const progress = monthProgress(month, counted, settings.startDate, today);
 
   return (
     <>
@@ -66,15 +68,22 @@ async function History({ month: requested }: { month?: string }) {
         <MonthNav month={month} firstMonth={firstMonth} thisMonth={thisMonth} />
       </header>
 
+      <Stats
+        streak={streak}
+        wroteToday={counted.has(today)}
+        progress={progress}
+        isThisMonth={month === thisMonth}
+      />
+
       <MonthCalendar
         month={month}
         today={today}
         startDate={settings.startDate}
-        written={written}
+        written={counted}
         moods={moods}
       />
 
-      {isEmpty && (
+      {progress.done === 0 && (
         <p className="text-foreground/70">
           {month === thisMonth ? (
             <>
@@ -93,6 +102,47 @@ async function History({ month: requested }: { month?: string }) {
         </p>
       )}
     </>
+  );
+}
+
+function Stats({
+  streak,
+  wroteToday,
+  progress,
+  isThisMonth,
+}: {
+  streak: number;
+  wroteToday: boolean;
+  progress: { done: number; possible: number };
+  isThisMonth: boolean;
+}) {
+  const hint =
+    streak === 0
+      ? "Write anything today to start one."
+      : wroteToday
+        ? "Keep it going tomorrow."
+        : "Write anything today to keep it going.";
+  return (
+    <dl className="grid grid-cols-2 gap-3">
+      <div className="flex flex-col gap-1 rounded-2xl border border-foreground/10 bg-foreground/[0.02] p-4">
+        <dt className="text-sm text-foreground/60">Current streak</dt>
+        <dd className="text-2xl font-semibold">
+          {streak} {streak === 1 ? "day" : "days"}
+        </dd>
+        <dd className="text-xs text-foreground/60">{hint}</dd>
+      </div>
+      <div className="flex flex-col gap-1 rounded-2xl border border-foreground/10 bg-foreground/[0.02] p-4">
+        <dt className="text-sm text-foreground/60">
+          {isThisMonth ? "This month" : "That month"}
+        </dt>
+        <dd className="text-2xl font-semibold">
+          {progress.done}/{progress.possible}
+        </dd>
+        <dd className="text-xs text-foreground/60">
+          {isThisMonth ? "days so far" : "days written"}
+        </dd>
+      </div>
+    </dl>
   );
 }
 
