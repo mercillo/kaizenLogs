@@ -19,7 +19,7 @@ A small daily journal inspired by _Chop Wood, Carry Water_: gratitude, reflectio
 | Tests | Vitest | Fast unit tests for helpers and rules |
 | Hosting | Vercel | Deploys on every push to `main` |
 
-**Environments:** two hosted Supabase projects, **dev** (local testing) and **prod** (Vercel). No Docker. That way, testing never touches real entries.
+**Environments:** one hosted Supabase project, used by local dev and the live site (decision 17). No Docker. Test accounts are kept apart from real ones by RLS. Because migrations run against the real journal, **back up the database before each migration** (the free tier has no restorable backups). Add a separate dev project if other people start using the app.
 
 ---
 
@@ -190,7 +190,7 @@ Counts like a goal card's "x/y done" are worked out in the browser after decrypt
 - No server-side search, stats or AI over the text. Those would have to run in the browser.
 - We serve the JS, so a hacked deploy could steal passphrases. Two-factor login on GitHub, Vercel and Supabase is required.
 
-**Also:** never log entry content or decrypted data, including in error messages.
+**Also:** never log entry content or decrypted data, including in error messages. **No ad or analytics SDKs, tracking pixels or third-party scripts** on journal pages: any outside script can read the page after it's decrypted, and that's how most apps leak data. If usage stats are ever added, use ones that don't track individuals, and list them on `/privacy`.
 
 ### How a save works
 
@@ -234,9 +234,18 @@ Mood lives in its own table, not in `entry_blocks`, so no rule ever opens the jo
 
 ---
 
-### Later: paid plans (not in v1)
+### Later: making money (not in v1)
 
-Not planned yet; these rules keep the door open.
+Not planned yet. What's allowed (decision 18):
+
+- **Never sell journal content or moods, and never show ads targeted at them** (cravings, moods, anything you wrote). It would break the encryption promise, and mental-health data is the most tightly regulated kind (FTC actions against BetterHelp, GoodRx and Flo; Washington's My Health My Data Act; GDPR; California's opt-out).
+- **Paid plans are the main model:** a subscription or one-time "Pro" (extra modules, insights, export, themes).
+- **Sponsors are fine if everyone sees the same thing**, nothing about the user picks them, and they're labeled (e.g. a sponsored prompt pack, or a book recommendation beside its quote).
+- **Book affiliate links are fine:** the quotes already credit a book, so a "Get the book" link with an affiliate tag fits. Same link for everyone, no personal data.
+- **Any data sharing is opt-in only:** off by default, the app works the same without it, can be turned off any time, aggregate counts only (never what you wrote), never to advertisers. A required "agree to data sales" step is not allowed: for health data, consent only counts if you can say no.
+- **Legal review before any of it.**
+
+Paid plans, when they come:
 
 - **A user's plan never goes in `user_settings`:** users can update their own settings row. Plans go in their own table (e.g. `subscriptions`) that users can read but only the server writes, from a payment webhook.
 - **Limits live in one config** (e.g. `plans = { free: { maxModules: 5 }, pro: { … } }`), and **the server enforces them** in its actions. The page only shows them.
@@ -263,7 +272,9 @@ Not planned yet; these rules keep the door open.
 | 13 | Blocking | Removing is enough for v1, or add block so a removed person can't send a new request | Decide at 6.2 |
 | 14 | ~~What counts as a completed day~~ | **Decided (2026-12-24):** you wrote anything at all, even just a mood. Stats: current streak and days written this month only (no priorities count) | |
 | 15 | ~~Goals~~ | **Decided (2026-12-24):** yearly, quarterly and monthly; status + optional due date (no "why"); one `/goals` page, collapsed card on the day page; review any time on `/goals` and via a card at each period's end; built on `entries.period`. Linking a priority to a goal moved to after v1 | |
-| 16 | ~~What to encrypt~~ | **Decided (2026-12-24):** content only. Every block's content is encrypted; dates, which sections exist, block sizes and moods stay readable, so the calendar, streak, write limits and the mood feed keep working on the server. Plaintext journal data is never migrated: dev data is test data, and prod (Phase 7) starts encrypted | |
+| 16 | ~~What to encrypt~~ | **Decided (2026-12-24):** content only. Every block's content is encrypted; dates, which sections exist, block sizes and moods stay readable, so the calendar, streak, write limits and the mood feed keep working on the server. Plaintext journal data is never migrated: entries written before Phase 5 is live are test data, deleted at 5.7 (optional export first) | |
+| 17 | ~~Dev and prod databases~~ | **Decided (2026-12-28):** one Supabase project, since you're the only user. After 5.7 it holds only encrypted content and becomes the real journal. Back up before each migration. Add a dev project if others join | |
+| 18 | ~~Making money~~ | **Decided (2026-12-28):** paid plans, plus sponsors everyone sees the same way. Never sell or target ads on journal content or moods; any data sharing opt-in and aggregate only (see Later: making money) | |
 
 Decision 13 is still open; it isn't needed before Phase 6.
 
@@ -282,7 +293,7 @@ Each one ends with something you can run, plus a check that it works.
 | 4 | **History + goals** | Calendar, looking back (1 week / 1 month / 3 months / 1 year ago); yearly, quarterly and monthly goals with reviews; streaks and stats | Past days show on the calendar; goals can be set ahead and reviewed; streaks match by hand | Date maths, aggregating, empty states, evolving a schema |
 | 5 | **Encryption** | `user_keys`, passphrase setup, unlock, encrypt/decrypt blocks, recovery key | DB shows only ciphertext; entries open on a second browser with the passphrase | Web Crypto, key derivation, key wrapping |
 | 6 | **Connections & mood** | `profiles`, `connections`, `daily_moods` + RLS, username, requests, mood picker with share choice, `/people` feed | A connection sees your shared mood; a stranger, a pending request and an unshared day see nothing | RLS across users, security-definer functions, privacy by design |
-| 7 | **Deploy** | `/settings` (delete account), `/privacy`, prod Supabase project, email sender (SMTP) | Works on the live URL with Google and email sign-in; deleting a test account leaves no rows | Env vars per environment, OAuth redirect URLs for prod |
+| 7 | **Deploy** | `/settings` (delete account), `/privacy`, email sender (SMTP), backups | Works on the live URL with Google and email sign-in; deleting a test account leaves no rows | Env vars per environment, OAuth redirect URLs for prod |
 | 8+ | **One feature at a time** | Sharing goals → choosing modules → weekly reviews → … | Each ships on its own | — |
 
 ---

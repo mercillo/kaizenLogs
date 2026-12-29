@@ -35,9 +35,9 @@ If a check fails, fix it on the branch. Don't merge a broken phase.
 ### Free tiers only
 
 No paid plans for now. That means:
-- **Supabase free = 2 active projects per account.** KaizenLogs uses **one** (dev) until Phase 7, then a second (prod). Free projects pause after ~1 week with no activity; unpause from the dashboard.
+- **Supabase free = 2 active projects per account.** KaizenLogs uses **one**, for local dev and the live site (PLAN decision 17). Free projects pause after ~1 week with no activity; unpause from the dashboard.
 - **Vercel Hobby** is free for non-commercial use. Fine until KaizenLogs charges money.
-- **Email:** Supabase's built-in sender for dev; a free-tier sender (e.g. Resend) for prod.
+- **Email:** Supabase's built-in sender until Phase 7, then a free-tier sender (e.g. Resend).
 - Limits change, so check the billing pages if something stops working.
 
 ### Rules while building
@@ -348,8 +348,8 @@ Run `/security-review` on the encryption code, commit, then push, PR and merge, 
 ### 5.7 Remove the plaintext (contract)
 - Only after Phase 5 is merged and the live site runs it.
 - Optional: export your plaintext entries to a local JSON file first (gitignored, never committed). It's a copy to keep, not something to import back.
-- Build: `0006_drop_plaintext.sql` deletes rows that still have `data`, drops the `data` column, and makes `ciphertext` + `iv` required. Dev data written before Phase 5 is gone (it's test data; prod starts encrypted in Phase 7, so plaintext is never migrated).
-- **Pause:** review the SQL, then run it on dev.
+- Build: `0006_drop_plaintext.sql` deletes rows that still have `data`, drops the `data` column, and makes `ciphertext` + `iv` required. Entries written before Phase 5 went live are gone (test data; plaintext is never migrated). From here the project holds only encrypted content and becomes the real journal (PLAN decision 17).
+- **Pause:** back up, review the SQL, then run it.
 - Validate:
   - [ ] `entry_blocks` has no `data` column, and every row has `ciphertext` + `iv`
   - [ ] The live site still saves and loads
@@ -416,18 +416,18 @@ See *Connections & mood* in [PLAN.md](PLAN.md). Only mood is ever shared, never 
   - [ ] Other accounts are untouched
 
 ### 7.2 Privacy page
-- Build: `/privacy` explains what's encrypted, what the server can see (dates, section types, username, connections, moods), what your connections can see (your username, display name and shared moods, nothing else), what happens if you lose your passphrase and recovery key, and how to delete your account.
+- Build: `/privacy` explains what's encrypted, what the server can see (dates, section types, username, connections, moods), what your connections can see (your username, display name and shared moods, nothing else), what happens if you lose your passphrase and recovery key, and how to delete your account, and that journal content and moods are never sold or used for ads (PLAN decision 18).
 - Validate:
   - [ ] Read it as a stranger would: is every claim true of the code?
 
 ### 7.3 Production setup
-- Build: create the **prod** Supabase project (free, the second slot) and run every migration in `supabase/migrations/`, in order. Enable Google sign-in and set prod URL config. Set up a free-tier email sender (e.g. Resend) as Supabase SMTP. Switch Vercel's **Production** env vars to prod and redeploy. Local stays on dev.
-- From now on, migrations reach prod while the old code is still live, so make each one safe for the code before it: add new columns and rules first, ship the code that uses them, and remove old ones in a later migration ("expand, then contract"). Until now dev was shared with the live site, so 0004 briefly broke saving there.
+- Build: the one Supabase project is prod (PLAN decision 17). Set up a free-tier email sender (e.g. Resend) as Supabase SMTP. Add `npm run backup`, which dumps the database to a gitignored file (the database password is typed in, never stored in the repo). Delete test data you don't need.
+- Keep using "expand, then contract" for migrations: add new columns and rules first, ship the code that uses them, remove old ones in a later migration. Back up before each one.
 - Validate:
   - [ ] Two-factor login is on for GitHub, Vercel, Supabase and Google Cloud
-  - [ ] Vercel **Production** env vars point at prod; local `.env.local` still points at dev
   - [ ] The service-role key is a server-only env var (no `NEXT_PUBLIC_` prefix)
-  - [ ] Supabase shows 2 active projects, still on the free plan
+  - [ ] `npm run backup` produces a dump, and git ignores it
+  - [ ] Supabase still shows the free plan
 
 ### 7.4 Live smoke test
 - Validate on the live URL:
@@ -435,13 +435,13 @@ See *Connections & mood* in [PLAN.md](PLAN.md). Only mood is ever shared, never 
   - [ ] Email sign-up with a real inbox: the confirmation arrives from your sender
   - [ ] Passphrase setup → write an entry → refresh: it's saved
   - [ ] A second device (your phone): unlock, and the entry shows
-  - [ ] The prod Table Editor shows only ciphertext
+  - [ ] The Table Editor shows only ciphertext
   - [ ] Connect two live accounts: a shared mood shows in `/people`
   - [ ] Delete that test account: zero rows left, and it disappears from its connections
 
 **✅ Checkpoint 7: v1 is live.** Merge and tag `v1.0`.
 
-**Note:** the free prod project pauses after ~1 week with no activity. Using the journal daily keeps it awake. If it pauses, unpause it from the dashboard.
+**Note:** the free project pauses after ~1 week with no activity. Using the journal daily keeps it awake. If it pauses, unpause it from the dashboard.
 
 ---
 
@@ -450,6 +450,12 @@ See *Connections & mood* in [PLAN.md](PLAN.md). Only mood is ever shared, never 
 Each new feature (sharing goals, choosing modules, export…) gets its own mini-plan in this same format: steps → checks → checkpoint.
 
 **Ready to go** (planned during Phase 4, set aside for v1):
+
+### Cravings + insights
+- Build: a "What are you craving?" module (a list, encrypted like every section; ties to the cue → craving → response → reward loop from *Atomic Habits*). An insights card works out patterns **in the browser** after unlocking, e.g. "You crave sugar most on days you feel stressed." The server never sees cravings or insights. A possible Pro feature.
+- Later and opt-in only: AI-written insights would send text to an AI service, so only when you tap "Analyze this month" and are told what's sent.
+- Validate:
+  - [ ] The Network tab shows no craving text or insights leaving the browser
 
 ### Link a priority to a goal (optional)
 - Build: each priority row gets a small "Goal" picker listing this month's, quarter's and year's goals (or none). Stored as an optional `goalId` on the checklist item. `/goals` shows "worked on N days" per goal, counted from linked priorities.
