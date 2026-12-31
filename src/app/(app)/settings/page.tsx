@@ -1,0 +1,114 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { Card, CardHeader } from "@/components/ui/card";
+import { SignOutButton } from "@/features/auth/components/sign-out-button";
+import { isModuleType, modules } from "@/features/entries/modules/registry";
+import { ProfileForm } from "@/features/profiles/components/profile-form";
+import { getMyProfile } from "@/features/profiles/queries";
+import {
+  USERNAME_CHANGE_DAYS,
+  nextUsernameChange,
+} from "@/features/profiles/username";
+import { getMySettings } from "@/features/settings/queries";
+import { createClient } from "@/lib/supabase/server";
+
+export const metadata: Metadata = { title: "Settings" };
+
+// Your profile, which sections your day shows, and your account. Time zone,
+// mood sharing and deleting your account come in Phase 6.3 and 7.1.
+export default function SettingsPage() {
+  return (
+    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+        Settings
+      </h1>
+      <Suspense fallback={<p className="text-foreground/70">Loading…</p>}>
+        <Settings />
+      </Suspense>
+    </main>
+  );
+}
+
+const dateFormat = new Intl.DateTimeFormat("en-US", {
+  month: "long",
+  day: "numeric",
+  year: "numeric",
+});
+
+async function Settings() {
+  const supabase = await createClient();
+  const [profile, settings, { data }] = await Promise.all([
+    getMyProfile(),
+    getMySettings(),
+    supabase.auth.getClaims(),
+  ]);
+  if (!settings) return null; // The layout sends you to /welcome.
+  const email =
+    typeof data?.claims.email === "string" ? data.claims.email : undefined;
+  const nextChange = nextUsernameChange(profile?.usernameChangedAt ?? null);
+  const sections = settings.modules
+    .filter(isModuleType)
+    .filter((type) => !modules[type].retired);
+
+  return (
+    <>
+      <Card aria-labelledby="settings-profile">
+        <CardHeader>
+          <h2 id="settings-profile" className="text-lg font-semibold">
+            Profile
+          </h2>
+        </CardHeader>
+        <p className="text-sm text-foreground/70">
+          What friends see. Your name can change any time; your username once
+          every {USERNAME_CHANGE_DAYS} days, so friends can rely on it.
+        </p>
+        <ProfileForm
+          initial={profile ?? undefined}
+          submitLabel={profile ? "Save changes" : "Save"}
+          usernameLocked={nextChange !== null}
+          usernameNote={
+            nextChange
+              ? `You can change it again on ${dateFormat.format(nextChange)}.`
+              : profile
+                ? `You can change it once every ${USERNAME_CHANGE_DAYS} days. Friends will see the new one.`
+                : undefined
+          }
+        />
+      </Card>
+
+      <Card aria-labelledby="settings-day">
+        <CardHeader>
+          <h2 id="settings-day" className="text-lg font-semibold">
+            Your day
+          </h2>
+          <Link
+            href="/settings/sections"
+            className="text-sm font-medium underline underline-offset-4"
+          >
+            Customize
+          </Link>
+        </CardHeader>
+        <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm text-foreground/80">
+          {sections.map((type) => (
+            <li key={type}>{modules[type].label}</li>
+          ))}
+        </ol>
+      </Card>
+
+      <Card aria-labelledby="settings-account">
+        <CardHeader>
+          <h2 id="settings-account" className="text-lg font-semibold">
+            Account
+          </h2>
+        </CardHeader>
+        {email && (
+          <p className="text-sm text-foreground/70">
+            Signed in as <strong className="text-foreground">{email}</strong>
+          </p>
+        )}
+        <SignOutButton />
+      </Card>
+    </>
+  );
+}

@@ -165,6 +165,13 @@ async function Day({ date }: { date: string }) {
       ))}
 
       <LookingBack days={lookBack} />
+
+      <Link
+        href="/settings/sections"
+        className="self-center text-sm text-foreground/70 underline underline-offset-4"
+      >
+        Customize your day
+      </Link>
     </>
   );
 }

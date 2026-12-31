@@ -283,6 +283,88 @@ async function main() {
       freeText.error?.code,
     );
 
+    // Profiles (migration 0005). The test accounts keep these usernames,
+    // so later checks (friends) can use them.
+    for (const [who, username] of [
+      [a, "rls_test_a"],
+      [b, "rls_test_b"],
+    ] as const) {
+      const saved = await who.client
+        .from("profiles")
+        .upsert(
+          { user_id: who.userId, username, display_name: "RLS test" },
+          { onConflict: "user_id" },
+        );
+      check(`${username} saves their profile`, !saved.error, saved.error?.code);
+    }
+
+    const listed = await b.client.from("profiles").select("username");
+    check(
+      "B listing profiles sees only their own",
+      listed.data?.length === 1 && listed.data[0].username === "rls_test_b",
+      JSON.stringify(listed.data),
+    );
+
+    const renameA = await b.client
+      .from("profiles")
+      .update({ display_name: "Hacked" })
+      .eq("user_id", a.userId)
+      .select("user_id");
+    check(
+      "B changing A's profile changes nothing",
+      !renameA.error && renameA.data?.length === 0,
+      renameA.error?.code,
+    );
+
+    const asA = await b.client
+      .from("profiles")
+      .insert({ user_id: a.userId, username: "rls_fake", display_name: "x" });
+    check(
+      "B creating a profile as A is rejected",
+      asA.error?.code === "42501" || asA.error?.code === "23505",
+      asA.error?.code,
+    );
+
+    const taken = await b.client
+      .from("profiles")
+      .update({ username: "rls_test_a" })
+      .eq("user_id", b.userId);
+    check(
+      "B can't take A's username",
+      taken.error?.code === "23505",
+      taken.error?.code,
+    );
+
+    for (const [label, change] of [
+      ["Capital letters", { username: "RLS_Test_B" }],
+      ["A reserved username", { username: "admin" }],
+      ["A display name with a new line", { display_name: "RLS\ntest" }],
+    ] as const) {
+      const bad = await b.client
+        .from("profiles")
+        .update(change)
+        .eq("user_id", b.userId);
+      check(
+        `${label} is rejected by the database`,
+        bad.error?.code === "23514",
+        bad.error?.code,
+      );
+    }
+
+    // Migration 0006: username_changed_at is set only by the database.
+    const forged = await b.client
+      .from("profiles")
+      .update({ display_name: "RLS test", username_changed_at: "2000-01-01" })
+      .eq("user_id", b.userId)
+      .select("username_changed_at")
+      .single();
+    check(
+      "Nobody can set when their username last changed",
+      !forged.error &&
+        forged.data?.username_changed_at !== "2000-01-01T00:00:00+00:00",
+      forged.error?.code ?? String(forged.data?.username_changed_at),
+    );
+
     const anon = await newClient().from("entries").select("id");
     check("Signed-out requests are refused", !!anon.error, anon.error?.code);
   } finally {
