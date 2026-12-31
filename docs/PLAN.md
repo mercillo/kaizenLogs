@@ -208,11 +208,13 @@ type in a section → ~1s after typing stops (or on leaving the field / closing 
 | `profiles` | `user_id`, `username` (unique, lowercase `a–z 0–9 _`, 3–20), `display_name` (1–40) | You, and your accepted connections. A friend request looks up one exact username inside a function, so nobody can list or search users |
 | `connections` | `requester_id`, `addressee_id`, `status` (`pending` / `accepted`), `created_at`, `accepted_at`. One row per pair; can't connect to yourself | Only the two people in it. The requester creates it; only the addressee can accept; either can delete (decline, cancel, remove) |
 | `daily_moods` | `user_id`, `mood_date`, `mood`, `shared`, `updated_at`. One per user per day | You; your accepted connections, only when `shared` is true |
-| `user_settings` | + `mood_sharing` (`ask` / `always`, default `ask`) | You |
+| `user_settings` | + `mood_sharing` (`ask` / `always`, default `ask`), + `share_streak` (default on) | You. Friends get only your streak number, through `friend_streaks()`, if `share_streak` is on |
 
 Mood lives in its own table, not in `entry_blocks`, so no rule ever opens the journal tables to anyone else.
 
-**Feed:** each accepted connection's most recent shared mood from today or yesterday (their date), newest first. People with nothing shared don't appear. Later: share goals the same way.
+**Feed:** a scrolling feed of mood posts, like a social feed, newest first: each shared mood is a post (one per friend per day; changing today's mood updates that post and moves it to the top). "😊 Sam feels happy 🔥 12 · Today · Dec 30"; older posts say "felt" ("Sunday · Dec 28"). The friend's current streak shows by their name. The last 7 days first, then "Show older" for 7 more. Hard moods (sad, stressed, anxious, angry) from today or yesterday add "Maybe check in on them?" (reach out in real life; no messaging). Only shared moods ever appear. Later: share goals the same way.
+
+**Streaks between friends** (decision 22): on by default, as accountability; turn off in Settings. Friends see only the number, from 2 days up (no 🔥 0 or 1), worked out on the server by `friend_streaks()` with the same rule as History. They never see which days or sections.
 
 ---
 
@@ -251,17 +253,18 @@ Paid plans, when they come:
 | 10 | ~~How people connect~~ | **Decided (2026-12-24):** both must accept; find by exact username only | |
 | 11 | ~~Sharing mood~~ | **Decided (2026-12-24):** choose each day; setting for *ask every time* or *always share*; only mood is shared | |
 | 12 | ~~Mood list~~ | **Decided (2026-12-24):** happy, calm, grateful, tired, stressed, anxious, sad, angry; checked by the database | |
-| 13 | Blocking | Removing is enough for v1, or add block so a removed person can't send a new request | Decide at 6.2 |
+| 13 | ~~Blocking~~ | **Decided (2026-12-30):** not in v1. Removing or declining is silent and the 20-a-day limit caps repeat requests; v1 is for friends who know each other. Add blocking before strangers can sign up | |
 | 14 | ~~What counts as a completed day~~ | **Decided (2026-12-24):** you wrote anything at all, even just a mood. Stats: current streak and days written this month only (no priorities count) | |
 | 15 | ~~Goals~~ | **Decided (2026-12-24):** yearly, quarterly and monthly; status + optional due date (no "why"); one `/goals` page, collapsed card on the day page; review any time on `/goals` and via a card at each period's end; built on `entries.period`. Linking a priority to a goal moved to after v1 | |
 | 16 | ~~What to encrypt~~ | **Decided (2026-12-24):** content only. Every block's content is encrypted; dates, which sections exist, block sizes and moods stay readable, so the calendar, streak, write limits and the mood feed keep working on the server. Kept as the plan for when encryption is added (decision 19) | |
 | 19 | ~~Encryption~~ | **Decided (2026-12-30): not in v1.** The MVP is the journal. RLS, Supabase's disk encryption and two-factor login already cover a single user; app-level encryption adds a key you can't lose, two migrations and a change to every query, for a fairly unlikely leak. Friends will use v1 too; they know you, and `/privacy` states the limits. **Add encryption before strangers can sign up** (sharing the app publicly). If added: server-side (not end-to-end), content only (decision 16). Plan in EXECUTION "After v1" | |
 | 20 | ~~First sign-in~~ | **Decided (2026-12-30):** a welcome screen: name + username (skippable), then the default template or customize (sections on/off and order). No presets. Mood, quote and goals always show. Turning a section off hides it; nothing is deleted | |
 | 21 | ~~Changing your username~~ | **Decided (2026-12-30):** at most once every 30 days, enforced by the database (0006); the first change has no wait, for typos. Name any time. Only in Settings, not on `/friends` | |
+| 22 | ~~Friends see streaks~~ | **Decided (2026-12-30):** yes, on by default (accountability), shown from 2 days, off in Settings; only the number. Feed: a scrolling, newest-first feed of mood posts (one per friend per day, 7 days then "Show older"), labelled "Today · Dec 30" / "Yesterday · Dec 29" / "Sunday · Dec 28" (no time), streak by the name, a check-in nudge for hard moods from today or yesterday | |
 | 17 | ~~Dev and prod databases~~ | **Decided (2026-12-28):** one Supabase project, since you're the only user. It's the real journal now. Dump before migrations that change existing data. **Add a separate dev project at launch (7.3)**, since friends will be using it and the check scripts shouldn't run beside their data | |
 | 18 | ~~Making money~~ | **Decided (2026-12-28):** paid plans, plus sponsors everyone sees the same way. Never sell or target ads on journal content or moods; any data sharing opt-in and aggregate only (see Later: making money) | |
 
-Decision 13 is still open; it isn't needed before Phase 6.
+All decisions so far are made.
 
 ---
 

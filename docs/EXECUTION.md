@@ -338,36 +338,44 @@ See *Connections & mood* in [PLAN.md](PLAN.md). Only mood is ever shared, never 
   - [ ] Changing your name works any time
   - [ ] `npm run rls-check` passes (nobody can set `username_changed_at` by hand)
 
-### 6.2 Connections
-- Build: `0007_friends.sql`: `connections` with RLS, a `send_friend_request(username)` function (looks up the exact username and creates the request in one step; says only "sent" or "no one has that username"), and friends can read each other's profile. Send a request by exact username, accept, decline, cancel, remove. **Limits in the database**, like the write limits: at most 20 requests sent a day and 50 pending at once, so nobody can spam requests through the API. Decide whether v1 needs blocking (PLAN decision 13).
+### 6.2 Friend requests
+- Build: `0007_friends.sql`: `connections` (one row per pair, can't friend yourself) with RLS: you see and can delete only rows you're in; nobody inserts or updates directly. `send_friend_request(username)` looks up the exact username and creates the request in one step, answering one word (`sent`, `accepted` if they'd already asked you, `already_sent`, `already_friends`, `not_found`, `self`, `no_profile`, `limit_day`, `limit_pending`). `accept_friend_request(id)` works only for the person asked. Limits: 20 attempts a day (every attempt counts, even for a username that doesn't exist, so usernames can't be probed) and 50 pending at once. Profiles become readable by anyone you have a request with or are friends with. `/friends`: requests to you (Accept / Decline), Add a friend, requests you sent (Cancel), your friends (Remove friend, asks first). Decline, cancel and remove all delete the row, silently. Blocking (PLAN decision 13): not in v1.
+- **Pause:** walk through the SQL before running it. Only adds things.
 - Validate:
   - [ ] A request shows up for the other person only
   - [ ] Only the addressee can accept; the requester can't accept their own request
   - [ ] You can't connect to yourself, or create a second row for the same pair
   - [ ] Removing a connection works from either side and isn't announced
-  - [ ] The 21st request in a day is refused with a clear message
+  - [ ] `npm run rls-check` passes (now includes friend checks; A uses 5 of its 20 daily attempts per run)
+  - [ ] The 21st attempt in a day is refused with a clear message (checked in 6.5 with account C)
 
-### 6.3 Mood + sharing choice
-- Build: `0008_mood_sharing.sql`: sharing for the `daily_moods` table from 3.9: a read policy for accepted connections when `shared` is true, plus `user_settings.mood_sharing` (`ask` / `always`). The mood picker gets the share choice. With *ask*, it asks "Share with your connections?" after you pick; with *always*, it shares and shows "Shared · unshare". 
+### 6.3 Mood sharing + streak sharing
+- Build: `0008_mood_sharing.sql`: a read policy on `daily_moods` for accepted friends when `shared` is true; `user_settings.mood_sharing` (`ask` / `always`, default `ask`) and `user_settings.share_streak` (default **on**: friends as accountability, PLAN decision 22); `friend_streaks()`, which returns only each friend's current streak number (2 days or more, their time zone, same rule as History: any section or a mood), and only for friends who share it. The mood picker gets the share choice: with *ask*, "Share with friends?" after you pick; with *always*, it shares and shows "Shared · Unshare". Settings: mood sharing and "Show my streak to friends". The welcome screen says your streak is shared and where to turn it off.
+- **Pause:** walk through the SQL before running it. Only adds things.
 - Validate:
   - [ ] Picking a mood twice on the same day updates it
   - [ ] *Ask every time* asks; *always share* doesn't; either way you can unshare one day
+  - [ ] Turning off "Show my streak to friends" hides it from friends straight away
 
-### 6.4 `/friends` page
-- Build: today's moods from friends ("Marky feels sad today"), friend requests (received and sent), and an "Add a friend" box. A Friends link in the header.
+### 6.4 Friends feed
+- Build: at the top of `/friends`, "How your friends are feeling": a newest-first feed of mood posts, one per friend per day (changing a mood updates its post and moves it up). Each post: emoji, "Sam feels happy" (today) or "Sam felt calm" (earlier), "Today · Dec 30" / "Yesterday · Dec 29" / "Sunday · Dec 28", and the friend's current 🔥 streak from 2 days up. The last 7 days first; "Show older" loads 7 more. Hard moods from today or yesterday add "Maybe check in on them?". With nothing shared yet: "No moods shared yet…". The friends list shows each friend's 🔥 streak too.
 - Validate:
-  - [ ] Shows today's or yesterday's shared moods from connections, newest first
-  - [ ] Unshared days and people with nothing shared don't appear
-  - [ ] Works at phone width
+  - [x] Newest first; changing a mood moves that post to the top instead of adding one
+  - [x] Unshared days never appear
+  - [x] "Show older" loads the previous week
+  - [x] Streaks show from 2 days, never for someone who turned sharing off
+  - [x] Works at phone width
 
 ### 6.5 Prove it with RLS
 - Build: extend `npm run rls-check` with a third test account, C.
 - Validate (the script prints pass/fail for each):
-  - [ ] A and B connected: B sees A's **shared** mood, and **not** an unshared one
-  - [ ] C (a stranger) sees nothing of A: no profile, no mood, no connections
-  - [ ] A pending request shows no mood in either direction
-  - [ ] After removing, B loses access straight away
-  - [ ] Nobody can read anyone else's journal tables, connected or not
+  - [x] A and B connected: B sees A's **shared** mood, and **not** an unshared one
+  - [x] C (a stranger) sees nothing of A: no profile, no mood, no connections, no streak
+  - [x] A pending request shows no mood or streak in either direction
+  - [x] After removing, B loses access straight away
+  - [x] `friend_streaks()` returns only numbers, only for friends who share them
+  - [x] Nobody can read anyone else's journal tables, connected or not
+  - [x] The 21st friend-request attempt in a day is refused
 
 **✅ Checkpoint 6:** you and a friend can connect and see each other's shared mood, and nothing else. Commit.
 
