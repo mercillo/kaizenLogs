@@ -80,7 +80,7 @@ async function Day({ date }: { date: string }) {
   );
   const [blocks, mood, earlierBlocks, periodBlocks] = await Promise.all([
     getBlocksForDate(supabase, date),
-    getMoodForDate(supabase, date),
+    getMoodForDate(supabase, userId, date),
     getBlocksForDates(
       supabase,
       earlier.map((day) => day.date),
@@ -120,7 +120,12 @@ async function Day({ date }: { date: string }) {
 
       <QuoteOfTheDay date={date} />
 
-      <MoodPicker key={date} date={date} initial={mood} />
+      <MoodPicker
+        key={date}
+        date={date}
+        initial={mood}
+        sharing={settings.moodSharing}
+      />
 
       {reviews.map(({ period, start }) => {
         const next = shiftPeriod(period, start, 1);
@@ -165,6 +170,13 @@ async function Day({ date }: { date: string }) {
       ))}
 
       <LookingBack days={lookBack} />
+
+      <Link
+        href="/settings/sections"
+        className="self-center text-sm text-foreground/70 underline underline-offset-4"
+      >
+        Customize your day
+      </Link>
     </>
   );
 }

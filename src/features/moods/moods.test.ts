@@ -36,7 +36,7 @@ describe("validateMood", () => {
   test("accepts a mood for today", () => {
     expect(
       validateMood({ date: "2026-12-18", mood: "calm" }, days, now),
-    ).toEqual({ ok: true, date: "2026-12-18", mood: "calm" });
+    ).toEqual({ ok: true, date: "2026-12-18", mood: "calm", shared: false });
   });
 
   test("accepts null, which clears the mood", () => {
@@ -64,4 +64,27 @@ describe("validateMood", () => {
       });
     },
   );
+});
+
+describe("validateMood: sharing", () => {
+  const now = new Date("2026-12-19T07:30:00Z");
+  const days = { timeZone: "America/Los_Angeles", startDate: "2026-12-01" };
+  const base = { date: "2026-12-18", mood: "calm" };
+
+  test("not shared unless asked", () => {
+    expect(validateMood(base, days, now)).toMatchObject({ shared: false });
+  });
+  test("shared when asked", () => {
+    expect(validateMood({ ...base, shared: true }, days, now)).toMatchObject({
+      shared: true,
+    });
+  });
+  test("a cleared mood is never shared", () => {
+    expect(
+      validateMood({ ...base, mood: null, shared: true }, days, now),
+    ).toMatchObject({ mood: null, shared: false });
+  });
+  test.each(["yes", 1, null])("rejects shared = %j", (shared) => {
+    expect(validateMood({ ...base, shared }, days, now).ok).toBe(false);
+  });
 });

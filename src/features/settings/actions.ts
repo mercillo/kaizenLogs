@@ -1,18 +1,96 @@
 "use server";
 
-import { requireUser } from "@/features/auth/user";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { getUserId } from "@/features/auth/user";
 import { isValidTimeZone } from "@/features/entries/dates";
 import { createClient } from "@/lib/supabase/server";
+import { getMySettings } from "./queries";
+import { keepRetired, parseSections } from "./sections";
 
-// Creates the settings row on first sign-in, with the browser's time zone.
-// Never overwrites existing settings: changing them is /settings' job.
-export async function createSettings(timeZone: string): Promise<void> {
-  await requireUser();
+export type SettingsResult = { ok: true } | { ok: false; error: string };
+
+const SIGNED_OUT = "You've been signed out. Sign in again.";
+const BAD_SECTIONS = "Pick at least one section.";
+
+// The end of the welcome screen: creates your settings with the browser's
+// time zone and the sections you chose, then opens today. Creating the
+// settings row is what marks the welcome screen as done.
+export async function finishWelcome(
+  timeZone: unknown,
+  sections: unknown,
+): Promise<SettingsResult> {
+  const chosen = parseSections(sections);
+  if (!chosen) return { ok: false, error: BAD_SECTIONS };
+  const userId = await getUserId();
+  if (!userId) return { ok: false, error: SIGNED_OUT };
+
   const supabase = await createClient();
-  await supabase
+  const { error } = await supabase.from("user_settings").upsert(
+    {
+      user_id: userId,
+      time_zone:
+        typeof timeZone === "string" && isValidTimeZone(timeZone)
+          ? timeZone
+          : "UTC",
+      modules: chosen,
+    },
+    // Already set up (e.g. a second tab): keep what's there.
+    { onConflict: "user_id", ignoreDuplicates: true },
+  );
+  if (error) {
+    console.error(`finishWelcome failed: ${error.code}`);
+    return { ok: false, error: "Couldn't save. Try again." };
+  }
+  redirect("/today");
+}
+
+// "Customize your day": which sections show, in which order. Turning one
+// off only hides it; what you wrote stays and comes back if you turn it on.
+export async function saveSections(sections: unknown): Promise<SettingsResult> {
+  const chosen = parseSections(sections);
+  if (!chosen) return { ok: false, error: BAD_SECTIONS };
+  const [userId, settings] = await Promise.all([getUserId(), getMySettings()]);
+  if (!userId) return { ok: false, error: SIGNED_OUT };
+  if (!settings) return { ok: false, error: "Finish setting up first." };
+
+  const supabase = await createClient();
+  const { error } = await supabase
     .from("user_settings")
-    .upsert(
-      { time_zone: isValidTimeZone(timeZone) ? timeZone : "UTC" },
-      { onConflict: "user_id", ignoreDuplicates: true },
-    );
+    .update({ modules: keepRetired(chosen, settings.modules) })
+    .eq("user_id", userId);
+  if (error) {
+    console.error(`saveSections failed: ${error.code}`);
+    return { ok: false, error: "Couldn't save. Try again." };
+  }
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+// Friends settings: ask before sharing each day's mood or always share, and
+// whether friends see your streak.
+export async function saveFriendSettings(
+  moodSharing: unknown,
+  shareStreak: unknown,
+): Promise<SettingsResult> {
+  if (
+    (moodSharing !== "ask" && moodSharing !== "always") ||
+    typeof shareStreak !== "boolean"
+  ) {
+    return { ok: false, error: "Couldn't save. Try again." };
+  }
+  const userId = await getUserId();
+  if (!userId) return { ok: false, error: SIGNED_OUT };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("user_settings")
+    .update({ mood_sharing: moodSharing, share_streak: shareStreak })
+    .eq("user_id", userId);
+  if (error) {
+    console.error(`saveFriendSettings failed: ${error.code}`);
+    return { ok: false, error: "Couldn't save. Try again." };
+  }
+  revalidatePath("/", "layout");
+  return { ok: true };
 }

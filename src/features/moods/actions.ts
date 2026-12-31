@@ -8,11 +8,11 @@ import { createClient } from "@/lib/supabase/server";
 import { setMood } from "./queries";
 import { validateMood } from "./validate-mood";
 
-// Saves the day's mood (null clears it). Returns an error instead of
-// throwing, like saveBlock.
+// Saves the day's mood and whether friends can see it (null clears it).
+// Returns an error instead of throwing, like saveBlock.
 export async function saveMood(
   date: unknown,
-  mood: unknown,
+  value: { mood: unknown; shared?: unknown },
 ): Promise<{ ok: true } | SaveError> {
   const userId = await getUserId();
   if (!userId) {
@@ -29,11 +29,17 @@ export async function saveMood(
     };
   }
 
-  const checked = validateMood({ date, mood }, settings);
+  const checked = validateMood({ date, ...value }, settings);
   if (!checked.ok) return checked;
 
   try {
-    await setMood(await createClient(), userId, checked.date, checked.mood);
+    await setMood(
+      await createClient(),
+      userId,
+      checked.date,
+      checked.mood,
+      checked.shared,
+    );
   } catch (error) {
     const code = (error as { code?: string }).code ?? "unknown";
     console.error(`saveMood failed: ${code}`);

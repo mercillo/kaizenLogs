@@ -6,22 +6,50 @@ import { SaveStatus } from "@/features/entries/autosave/save-status";
 import { useAutosave } from "@/features/entries/autosave/use-autosave";
 import { saveMood } from "@/features/moods/actions";
 import { MOODS, type MoodId } from "@/features/moods/moods";
+import type { DayMood } from "@/features/moods/queries";
 
-type Props = { date: string; initial: MoodId | null };
+type Props = {
+  date: string;
+  initial: DayMood;
+  // From Settings: ask before sharing each day, or always share.
+  sharing: "ask" | "always";
+};
+
+const link = "cursor-pointer text-sm font-medium underline underline-offset-4";
 
 // "How are you feeling?" Tap a mood to save it; tap it again to clear it.
+// Then share it with friends or keep it to yourself, for this day only.
 // Uses the same autosave as sections: one save at a time, newest wins.
-export function MoodPicker({ date, initial }: Props) {
-  const [selected, setSelected] = useState(initial);
-  const { status, change, retry } = useAutosave(initial, (mood) =>
-    saveMood(date, mood),
+export function MoodPicker({ date, initial, sharing }: Props) {
+  const [value, setValue] = useState<DayMood>(initial);
+  // "Share with friends?" is asked once per pick; a mood saved earlier has
+  // already been answered.
+  const [answered, setAnswered] = useState(initial.mood !== null);
+  const { status, change, retry } = useAutosave(initial, (next) =>
+    saveMood(date, next),
   );
   const headingId = `mood-${useId()}`;
 
-  function pick(mood: MoodId) {
-    const next = selected === mood ? null : mood;
-    setSelected(next);
+  function save(next: DayMood) {
+    setValue(next);
     change(next, { now: true });
+  }
+
+  function pick(mood: MoodId) {
+    if (value.mood === mood) {
+      save({ mood: null, shared: false });
+      return;
+    }
+    // Changing today's mood keeps today's choice; a first pick follows the
+    // setting.
+    const shared = value.mood !== null ? value.shared : sharing === "always";
+    setAnswered(value.mood !== null || sharing === "always");
+    save({ mood, shared });
+  }
+
+  function share(shared: boolean) {
+    setAnswered(true);
+    save({ ...value, shared });
   }
 
   return (
@@ -39,7 +67,7 @@ export function MoodPicker({ date, initial }: Props) {
         className="grid grid-cols-4 gap-2"
       >
         {MOODS.map((mood) => {
-          const isSelected = selected === mood.id;
+          const isSelected = value.mood === mood.id;
           return (
             <button
               key={mood.id}
@@ -60,6 +88,34 @@ export function MoodPicker({ date, initial }: Props) {
           );
         })}
       </div>
+
+      {value.mood !== null &&
+        (!answered && !value.shared ? (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-foreground/5 px-3 py-2">
+            <span className="text-sm">Share with friends?</span>
+            <button type="button" className={link} onClick={() => share(true)}>
+              Share
+            </button>
+            <button
+              type="button"
+              className={`${link} text-foreground/70`}
+              onClick={() => share(false)}
+            >
+              Not today
+            </button>
+          </div>
+        ) : (
+          <p className="flex flex-wrap items-center gap-x-3 text-sm text-foreground/70">
+            {value.shared ? "Shared with friends" : "Only you can see this"}
+            <button
+              type="button"
+              className={link}
+              onClick={() => share(!value.shared)}
+            >
+              {value.shared ? "Unshare" : "Share with friends"}
+            </button>
+          </p>
+        ))}
 
       {status.kind === "error" && (
         <p role="alert" className="text-sm text-red-500">
