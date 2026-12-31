@@ -11,13 +11,14 @@ import {
   nextUsernameChange,
 } from "@/features/profiles/username";
 import { FriendSettings } from "@/features/settings/components/friend-settings";
+import { TimeZoneSettings } from "@/features/settings/components/time-zone-settings";
 import { getMySettings } from "@/features/settings/queries";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Settings" };
 
-// Your profile, which sections your day shows, and your account. Time zone,
-// mood sharing and deleting your account come in Phase 6.3 and 7.1.
+// Your profile, what friends see, your day (sections and time zone), and
+// your account.
 export default function SettingsPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
@@ -109,6 +110,10 @@ async function Settings() {
             <li key={type}>{modules[type].label}</li>
           ))}
         </ol>
+        <TimeZoneSettings
+          initial={settings.timeZone}
+          zones={Intl.supportedValuesOf("timeZone")}
+        />
       </Card>
 
       <Card aria-labelledby="settings-account">
@@ -123,6 +128,12 @@ async function Settings() {
           </p>
         )}
         <SignOutButton />
+        <Link
+          href="/privacy"
+          className="self-start text-sm underline underline-offset-4"
+        >
+          How your data is handled (Privacy)
+        </Link>
       </Card>
     </>
   );

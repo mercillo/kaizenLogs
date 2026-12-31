@@ -25,6 +25,11 @@ export default function SignUpPage() {
           Sign in
         </Link>
       </p>
+      <p className="text-center text-sm text-foreground/60">
+        <Link href="/privacy" className="underline underline-offset-4">
+          Privacy
+        </Link>
+      </p>
     </main>
   );
 }

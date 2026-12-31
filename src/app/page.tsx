@@ -29,6 +29,13 @@ export default function Home() {
       >
         Sign in
       </Link>
+
+      <p className="text-sm text-foreground/60">
+        Only you can see your journal, and nothing is ever sold.{" "}
+        <Link href="/privacy" className="underline underline-offset-4">
+          Privacy
+        </Link>
+      </p>
     </main>
   );
 }

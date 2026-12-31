@@ -7,7 +7,7 @@ import { DEFAULT_AFTER_LOGIN } from "@/features/auth/next-path";
 const SIGNED_OUT_PAGES = new Set(["/", "/login", "/signup"]);
 
 // Also reachable without a session, but signed-in visitors may use them too.
-const OPEN_PAGES = new Set(["/forgot-password"]);
+const OPEN_PAGES = new Set(["/forgot-password", "/privacy"]);
 
 // Routes reachable without a session. Everything else requires sign-in.
 function isPublicPath(pathname: string) {
