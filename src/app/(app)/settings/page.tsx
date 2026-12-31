@@ -10,6 +10,7 @@ import {
   USERNAME_CHANGE_DAYS,
   nextUsernameChange,
 } from "@/features/profiles/username";
+import { FriendSettings } from "@/features/settings/components/friend-settings";
 import { getMySettings } from "@/features/settings/queries";
 import { createClient } from "@/lib/supabase/server";
 
@@ -74,6 +75,20 @@ async function Settings() {
                 ? `You can change it once every ${USERNAME_CHANGE_DAYS} days. Friends will see the new one.`
                 : undefined
           }
+        />
+      </Card>
+
+      <Card aria-labelledby="settings-friends">
+        <CardHeader>
+          <h2 id="settings-friends" className="text-lg font-semibold">
+            Friends
+          </h2>
+        </CardHeader>
+        <FriendSettings
+          initial={{
+            moodSharing: settings.moodSharing,
+            shareStreak: settings.shareStreak,
+          }}
         />
       </Card>
 

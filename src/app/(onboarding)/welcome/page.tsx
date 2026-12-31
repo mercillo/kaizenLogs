@@ -81,8 +81,9 @@ async function ProfileStep() {
         </CardHeader>
         <p className="text-sm text-foreground/70">
           Friends add you by your exact username, and see only your name and the
-          moods you choose to share, never your journal. Nobody can search for
-          you.
+          moods you choose to share, never your journal. They also see your
+          streak 🔥, to keep each other going; you can turn that off any time in
+          Settings. Nobody can search for you.
         </p>
         <ProfileForm
           initial={{

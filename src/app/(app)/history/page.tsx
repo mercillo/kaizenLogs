@@ -52,7 +52,7 @@ async function History({ month: requested }: { month?: string }) {
   const supabase = await createClient();
   const [written, moods] = await Promise.all([
     getWrittenDays(supabase, settings.startDate, today),
-    getMoodsBetween(supabase, settings.startDate, today),
+    getMoodsBetween(supabase, userId, settings.startDate, today),
   ]);
   // A day counts when you wrote anything, even just your mood.
   const counted = new Set([...written, ...Object.keys(moods)]);

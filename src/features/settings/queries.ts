@@ -10,6 +10,10 @@ export type UserSettings = {
   // The first day they can write on: the day their settings were created
   // (their first sign-in), in their time zone.
   startDate: string;
+  // Friends (0008): ask before sharing a mood, or always share; and
+  // whether friends see your streak.
+  moodSharing: "ask" | "always";
+  shareStreak: boolean;
 };
 
 // The signed-in user's settings, or null before their first save.
@@ -18,11 +22,13 @@ export const getMySettings = cache(async (): Promise<UserSettings | null> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("user_settings")
-    .select("modules, time_zone, created_at")
+    .select("modules, time_zone, created_at, mood_sharing, share_streak")
     .maybeSingle<{
       modules: ModuleType[];
       time_zone: string;
       created_at: string;
+      mood_sharing: "ask" | "always";
+      share_streak: boolean;
     }>();
   if (error) throw error;
   if (!data) return null;
@@ -30,5 +36,7 @@ export const getMySettings = cache(async (): Promise<UserSettings | null> => {
     modules: data.modules,
     timeZone: data.time_zone,
     startDate: todayIn(data.time_zone, new Date(data.created_at)),
+    moodSharing: data.mood_sharing === "always" ? "always" : "ask",
+    shareStreak: data.share_streak,
   };
 });

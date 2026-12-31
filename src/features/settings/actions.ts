@@ -66,3 +66,31 @@ export async function saveSections(sections: unknown): Promise<SettingsResult> {
   revalidatePath("/", "layout");
   return { ok: true };
 }
+
+// Friends settings: ask before sharing each day's mood or always share, and
+// whether friends see your streak.
+export async function saveFriendSettings(
+  moodSharing: unknown,
+  shareStreak: unknown,
+): Promise<SettingsResult> {
+  if (
+    (moodSharing !== "ask" && moodSharing !== "always") ||
+    typeof shareStreak !== "boolean"
+  ) {
+    return { ok: false, error: "Couldn't save. Try again." };
+  }
+  const userId = await getUserId();
+  if (!userId) return { ok: false, error: SIGNED_OUT };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("user_settings")
+    .update({ mood_sharing: moodSharing, share_streak: shareStreak })
+    .eq("user_id", userId);
+  if (error) {
+    console.error(`saveFriendSettings failed: ${error.code}`);
+    return { ok: false, error: "Couldn't save. Try again." };
+  }
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
