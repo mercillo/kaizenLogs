@@ -37,7 +37,7 @@ If a check fails, fix it on the branch. Don't merge a broken phase.
 No paid plans for now. That means:
 - **Supabase free = 2 active projects per account.** KaizenLogs uses **one**, for local dev and the live site (PLAN decision 17). Free projects pause after ~1 week with no activity; unpause from the dashboard.
 - **Vercel Hobby** is free for non-commercial use. Fine until KaizenLogs charges money.
-- **Email:** Supabase's built-in sender until Phase 7, then a free-tier sender (e.g. Resend).
+- **Email:** a dedicated Gmail account as Supabase's SMTP sender from 6.0 (free, ~500 emails a day). Supabase's built-in sender only reaches your Supabase team, 2 emails an hour. Switch to a sender with your own domain (e.g. Resend) if the app grows past friends.
 - Limits change, so check the billing pages if something stops working.
 
 ### Rules while building
@@ -283,79 +283,13 @@ No paid plans for now. That means:
   - [ ] Picking only a mood today makes the streak 1 and fills today in on the calendar
   - [ ] The numbers match the calendar for a month you check by hand
 
-**Note for Phase 5:** after encryption the server can't read what's inside a section (PLAN decision 16), so the looking-back card, goals, the "x/y done" count and reviews decrypt in the browser. Streaks and the calendar only need dates, which sections exist and moods, so they still work on the server.
-
-**✅ Checkpoint 4:** the plain-text app is complete. Commit. This is the last safe point before encryption changes the data format.
+**✅ Checkpoint 4:** the journal is complete. Commit.
 
 ---
 
-## Phase 5 — Encryption
+## Phase 5 — Encryption (skipped for v1)
 
-The biggest phase, so it has the most pauses.
-
-### 5.1 Crypto library (no UI)
-- Build: `src/features/encryption/*` with Web Crypto: create a journal key, derive a key from a passphrase (PBKDF2 with a high iteration count), wrap and unwrap the journal key, encrypt and decrypt a block (AES-GCM, a fresh IV each time), and generate and format a recovery key.
-- Test (`crypto.test.ts`, Node has Web Crypto built in):
-  - [ ] Encrypt → decrypt returns the original data
-  - [ ] The wrong passphrase fails to unwrap
-  - [ ] Changing one byte of the ciphertext makes decrypt fail
-  - [ ] Two encryptions of the same text produce different ciphertext
-  - [ ] The recovery key unwraps the same journal key
-- **Pause:** review this code carefully. It's the core of the privacy promise.
-
-### 5.2 Migration: keys + ciphertext (expand)
-- Build: `0005_encryption.sql` adds `user_keys` with RLS, adds `entry_blocks.ciphertext` + `iv` (both empty allowed), and lets `data` be empty too, with a check that each row has `data`, or `ciphertext` + `iv`, or both (both happens when live saves a section the branch wrote). **Nothing is deleted**, so the live site keeps working on `main`'s code while Phase 5 is built (dev is shared with it; see Phase 7's "expand, then contract").
-- From here the branch only reads and writes `ciphertext` (and sets `data` to null when it saves); old plaintext rows look empty to it.
-- Known overlap while both versions run: a section saved by the branch looks empty on the live site (`main` skips blocks it can't parse; no crash). Editing or emptying that same section on live overwrites or deletes it. Only the test accounts are affected, so don't use the same account on both for the same day.
-- **Pause:** review the SQL, then run it on dev.
-- Validate:
-  - [ ] `user_keys` has RLS enabled
-  - [ ] The live site still saves and loads
-  - [ ] Re-run `npm run rls-check` (updated for `user_keys`): all checks pass
-
-### 5.3 First-time setup
-- Build: `/unlock` in setup mode. Choose a passphrase (typed twice, with a minimum length), then show the recovery key with a "copy" button. The user must confirm "I saved it" to continue. Store the wrapped key, and keep the journal key in IndexedDB as non-extractable.
-- Validate:
-  - [ ] A new account is sent to setup before it can open `/today`
-  - [ ] A `user_keys` row appears, and it contains no passphrase
-  - [ ] You can't skip past the recovery key screen
-
-### 5.4 Unlock on a new device + sign out
-- Build: `/unlock` in unlock mode. If the device has no key, any journal page goes here first. Signing out deletes the key from IndexedDB.
-- Validate:
-  - [ ] Incognito window → sign in → asked for the passphrase → journal opens
-  - [ ] A wrong passphrase shows a clear error
-  - [ ] After unlocking once, refreshing and reopening don't ask again
-  - [ ] After signing out, DevTools → Application → IndexedDB shows no key
-
-### 5.5 Encrypt saves, decrypt loads
-- Build: autosave runs Zod, encrypts and then sends. The day page and history decrypt in the browser. The server only checks that the date, type, size and IV format are valid.
-- Validate:
-  - [ ] Table Editor → `entry_blocks` shows only scrambled `ciphertext`, with nothing readable
-  - [ ] Network tab → the save request payload contains no readable text
-  - [ ] Everything from 3.5 (autosave checks) still passes
-  - [ ] An entry written in one browser shows up correctly in another after unlocking
-
-### 5.6 Recovery
-- Build: "Forgot passphrase?" → enter the recovery key → choose a new passphrase. This re-wraps the journal key; entries are not re-encrypted.
-- Validate:
-  - [ ] The recovery key unlocks, the new passphrase works and the old one doesn't
-  - [ ] All old entries still open
-  - [ ] **Resetting the login password (1.3) doesn't affect the journal**
-
-Run `/security-review` on the encryption code, commit, then push, PR and merge, so the live site runs the encrypted code before 5.7.
-
-### 5.7 Remove the plaintext (contract)
-- Only after Phase 5 is merged and the live site runs it.
-- Optional: export your plaintext entries to a local JSON file first (gitignored, never committed). It's a copy to keep, not something to import back.
-- Build: `0006_drop_plaintext.sql` deletes rows that still have `data`, drops the `data` column, and makes `ciphertext` + `iv` required. Entries written before Phase 5 went live are gone (test data; plaintext is never migrated). From here the project holds only encrypted content and becomes the real journal (PLAN decision 17).
-- **Pause:** back up, review the SQL, then run it.
-- Validate:
-  - [ ] `entry_blocks` has no `data` column, and every row has `ciphertext` + `iv`
-  - [ ] The live site still saves and loads
-  - [ ] `npm run rls-check`, `save-check` and `limits-check` pass
-
-**✅ Checkpoint 5:** you can't read the journal from the database. Commit.
+Not part of the MVP (PLAN decision 19): v1 is the journal. The plan is kept under **After v1 → Encrypt journal content**, for when other people's journals are stored or the app is advertised as encrypted.
 
 ---
 
@@ -363,30 +297,64 @@ Run `/security-review` on the encryption code, commit, then push, PR and merge, 
 
 See *Connections & mood* in [PLAN.md](PLAN.md). Only mood is ever shared, never journal content.
 
+### 6.0 Email sender (so friends can sign up)
+
+> **TODO, before inviting friends.** Not needed to build 6.1–6.5: the test accounts already exist, and test account C can be made in Supabase → *Authentication → Users → Add user* with "Auto confirm". Do this before 7.5 at the latest.
+
+- Why: Supabase's built-in email only reaches members of your Supabase team, 2 emails an hour, so friends' sign-up and password-reset emails fail (`email_address_not_authorized`).
+- You (not Claude) set it up; the app password never goes in the chat or the repo:
+  1. Create a Gmail account for the app (e.g. `kaizenlogs.app@gmail.com`), turn on 2-Step Verification, then create an **app password** at myaccount.google.com/apppasswords.
+  2. Supabase → *Authentication → Emails → SMTP Settings*: enable custom SMTP. Host `smtp.gmail.com`, port `587`, username = the Gmail address, password = the app password, sender email = the same Gmail address, sender name `KaizenLogs`.
+  3. Supabase → *Authentication → Rate Limits*: emails per hour to 30 or so.
+- Validate:
+  - [ ] Sign up with an address that isn't on your Supabase team (e.g. a `+test` alias of your Gmail): the confirmation arrives from KaizenLogs, and its link signs you in
+  - [ ] Forgot password for that account: the reset email arrives and works
+  - [ ] Delete that test user in *Authentication → Users*
+
 ### 6.1 Profiles + usernames
-- Build: `supabase/migrations/0007_social.sql`, part 1: `profiles` with RLS, and a `find_profile(username)` function that returns one exact match only. Pick a username and display name on the first visit to `/people`.
+- Build: `supabase/migrations/0005_profiles.sql`: `profiles` with RLS (your own row only, for now), the username rules and reserved names as database checks, and the write rate limit. Pick a username and display name on the first visit to `/friends`. There's no lookup function: the only way to reach someone else's profile is sending them a friend request (6.2), so usernames can't be probed without hitting the request limits.
 - **Pause:** walk through the SQL before running it.
 - Test: username rules (lowercase, 3–20, `a–z 0–9 _`, reserved names like `admin` rejected).
 - Validate:
   - [ ] Two accounts can't take the same username, in any letter case
   - [ ] With the publishable key, listing `profiles` returns only your own row
+  - [ ] `npm run rls-check` passes (now includes profile checks)
+
+### 6.1b Welcome screen + customize your day
+- Build: `/welcome` after the first sign-in (no settings row yet; the app layout redirects there). Step 1: your name (filled from Google when available) and a suggested username, or "Skip for now". Step 2: "The default" (every section) or "Customize" (turn sections on or off and reorder them). Finishing saves your time zone and sections, which marks the welcome as done. `/settings/sections` ("Customize your day", linked from the bottom of the day page) uses the same editor.
+- Test: the section list must have at least one section, each real and listed once; username suggestions from names and emails.
+- Validate:
+  - [ ] A brand-new account lands on `/welcome`, not `/today`
+  - [ ] Skipping the username still finishes, and `/friends` asks for it later
+  - [ ] Customize: only the chosen sections show on today, in that order
+  - [ ] An account that's set up is sent from `/welcome` to `/today`
+  - [ ] Turning a section off and on again brings back what you wrote
+
+### 6.1c Settings + username rule
+- Build: `0006_username_changes.sql`: `profiles.username_changed_at` and a trigger that allows a username change at most once every 30 days (the first change has no wait) and sets that column itself. `/settings`: Profile (name any time; username shown read-only with the next allowed date while locked), Your day (current sections, "Customize"), Account (email, sign out). In the header, Settings replaces Sign out. `/friends` no longer edits the profile.
+- **Pause:** walk through the SQL before running it. Only adds a column and a trigger.
+- Validate:
+  - [ ] A second username change within 30 days is refused with a clear message, and Settings shows the date you can change it again
+  - [ ] Changing your name works any time
+  - [ ] `npm run rls-check` passes (nobody can set `username_changed_at` by hand)
 
 ### 6.2 Connections
-- Build: `connections` with RLS. Send a request by exact username, accept, decline, cancel, remove. Decide whether v1 needs blocking (PLAN decision 13).
+- Build: `0007_friends.sql`: `connections` with RLS, a `send_friend_request(username)` function (looks up the exact username and creates the request in one step; says only "sent" or "no one has that username"), and friends can read each other's profile. Send a request by exact username, accept, decline, cancel, remove. **Limits in the database**, like the write limits: at most 20 requests sent a day and 50 pending at once, so nobody can spam requests through the API. Decide whether v1 needs blocking (PLAN decision 13).
 - Validate:
   - [ ] A request shows up for the other person only
   - [ ] Only the addressee can accept; the requester can't accept their own request
   - [ ] You can't connect to yourself, or create a second row for the same pair
   - [ ] Removing a connection works from either side and isn't announced
+  - [ ] The 21st request in a day is refused with a clear message
 
 ### 6.3 Mood + sharing choice
-- Build: sharing for the `daily_moods` table from 3.9: a read policy for accepted connections when `shared` is true, plus `user_settings.mood_sharing` (`ask` / `always`). The mood picker gets the share choice. With *ask*, it asks "Share with your connections?" after you pick; with *always*, it shares and shows "Shared · unshare". 
+- Build: `0008_mood_sharing.sql`: sharing for the `daily_moods` table from 3.9: a read policy for accepted connections when `shared` is true, plus `user_settings.mood_sharing` (`ask` / `always`). The mood picker gets the share choice. With *ask*, it asks "Share with your connections?" after you pick; with *always*, it shares and shows "Shared · unshare". 
 - Validate:
   - [ ] Picking a mood twice on the same day updates it
   - [ ] *Ask every time* asks; *always share* doesn't; either way you can unshare one day
 
-### 6.4 `/people` feed
-- Build: the feed ("Marky feels sad today"), pending requests, and the connect box.
+### 6.4 `/friends` page
+- Build: today's moods from friends ("Marky feels sad today"), friend requests (received and sent), and an "Add a friend" box. A Friends link in the header.
 - Validate:
   - [ ] Shows today's or yesterday's shared moods from connections, newest first
   - [ ] Unshared days and people with nothing shared don't appear
@@ -408,36 +376,45 @@ See *Connections & mood* in [PLAN.md](PLAN.md). Only mood is ever shared, never 
 ## Phase 7 — Settings, privacy, deploy
 
 ### 7.1 Settings + delete account
-- Build: `/settings` with username and display name, mood sharing, time zone, sign out and delete account (type "delete" to confirm). Deleting runs on the server with the service-role key, the only place it's used.
+- Build: add to `/settings` (from 6.1c): time zone and delete account (type "delete" to confirm); mood sharing arrives in 6.3. Deleting runs on the server with the service-role key, the only place it's used.
 - Validate:
   - [ ] Changing the time zone changes what `/today` opens
   - [ ] Deleting a test account leaves **zero rows** for it in every table, and in `auth.users`
-  - [ ] The deleted account can't sign in, and its device key is cleared
+  - [ ] The deleted account can't sign in
   - [ ] Other accounts are untouched
 
-### 7.2 Privacy page
-- Build: `/privacy` explains what's encrypted, what the server can see (dates, section types, username, connections, moods), what your connections can see (your username, display name and shared moods, nothing else), what happens if you lose your passphrase and recovery key, and how to delete your account, and that journal content and moods are never sold or used for ads (PLAN decision 18).
+### 7.2 Polish
+- Build: "page not found" and error pages; an app icon and web manifest so it can be added to the home screen and opens like an app; the landing page mentions friends and stops saying "private to you"; empty states (e.g. `/friends` with no friends yet); loading states; an accessibility pass (labels, focus, contrast, keyboard).
+- Validate:
+  - [ ] A bad URL shows the app's own "page not found"
+  - [ ] On your phone, "Add to Home Screen" gives the app icon, and it opens without the browser bar
+  - [ ] Every page works at phone width, and with the keyboard only
+
+### 7.3 Privacy page
+- Build: `/privacy` explains what's stored, what protects it and its honest limits (PLAN Privacy), what your friends can see (your username, display name and shared moods, nothing else), how to delete your account, and that journal content and moods are never sold or used for ads (PLAN decision 18). Linked from the landing page and settings.
 - Validate:
   - [ ] Read it as a stranger would: is every claim true of the code?
 
-### 7.3 Production setup
-- Build: the one Supabase project is prod (PLAN decision 17). Set up a free-tier email sender (e.g. Resend) as Supabase SMTP. Add `npm run backup`, which dumps the database to a gitignored file (the database password is typed in, never stored in the repo). Delete test data you don't need.
-- Keep using "expand, then contract" for migrations: add new columns and rules first, ship the code that uses them, remove old ones in a later migration. Back up before each one.
+### 7.4 Launch setup
+- Build:
+  - **A separate dev project** (PLAN decision 17), since friends' data is in the current one, which becomes prod. Create it, run every file in `supabase/migrations/` in order, and compare its schema with prod (they should match; if not, fix the migrations). Point `.env.local` at dev, recreate test accounts A, B and C there, and run the check scripts only against dev from now on. Vercel stays on prod.
+  - **`npm run backup`**, which runs `supabase db dump` against prod into a gitignored file (the database password is typed in, never stored). The free tier has no dashboard backups, so this is the only backup.
+  - Keep using "expand, then contract" for migrations, and run `npm run backup` before any that changes or removes existing data (migrations that only add things don't need it).
 - Validate:
-  - [ ] Two-factor login is on for GitHub, Vercel, Supabase and Google Cloud
+  - [ ] Two-factor login is on for GitHub, Vercel, Supabase, Google Cloud and the app's Gmail
+  - [ ] `.env.local` points at dev; Vercel points at prod
   - [ ] The service-role key is a server-only env var (no `NEXT_PUBLIC_` prefix)
   - [ ] `npm run backup` produces a dump, and git ignores it
-  - [ ] Supabase still shows the free plan
+  - [ ] Supabase shows 2 projects, still on the free plan
 
-### 7.4 Live smoke test
+### 7.5 Live smoke test
 - Validate on the live URL:
   - [ ] Google sign-in
   - [ ] Email sign-up with a real inbox: the confirmation arrives from your sender
-  - [ ] Passphrase setup → write an entry → refresh: it's saved
-  - [ ] A second device (your phone): unlock, and the entry shows
-  - [ ] The Table Editor shows only ciphertext
-  - [ ] Connect two live accounts: a shared mood shows in `/people`
-  - [ ] Delete that test account: zero rows left, and it disappears from its connections
+  - [ ] Write an entry → refresh: it's saved
+  - [ ] Your phone: sign in, and the entry shows
+  - [ ] Add a friend between two live accounts: a shared mood shows in `/friends`
+  - [ ] Delete that test account: zero rows left, and it disappears from its friend's list
 
 **✅ Checkpoint 7: v1 is live.** Merge and tag `v1.0`.
 
@@ -451,11 +428,25 @@ Each new feature (sharing goals, choosing modules, export…) gets its own mini-
 
 **Ready to go** (planned during Phase 4, set aside for v1):
 
+### Encrypt journal content (server-side)
+When: before strangers can sign up (sharing the app publicly), or before calling the app encrypted (PLAN decision 19). Server-side and content only (decisions 16, 19); the reasoning is in ARCHITECTURE.md.
+1. **Crypto module:** `src/features/encryption/`, AES-256-GCM with Node's crypto, a fresh 12-byte IV per save, the block's user, entry and section bound as associated data, keys from server-only `JOURNAL_KEY_<id>` env vars (32 bytes; highest id encrypts). Tests: round trip; a changed byte, IV or key fails; a block moved to another user, entry or section fails; same data encrypts differently; missing or short keys fail clearly. Pause for review.
+2. **The key:** you generate it (`openssl rand -base64 32`), keep a copy in a password manager, and add it to `.env.local` and Vercel. Never in the chat, the repo or the database. Losing it loses the journal.
+3. **Expand:** a migration adds `ciphertext`, `iv` and `key_id` beside `data`, deleting nothing.
+4. **Encrypt saves, decrypt loads:** old plaintext rows are re-encrypted in the background as they're opened. `/security-review`, then merge.
+5. **Contract:** once a count shows no plaintext left, back up and drop `data`.
+- Validate: the Table Editor shows only ciphertext, and every page looks exactly as before.
+
+### A key per user (after encryption, when others use the app)
+- Build: a `user_keys` table holding each user's random key, encrypted by `JOURNAL_KEY_<id>` (envelope encryption). Blocks are re-encrypted with the user's key as they're saved, like 5.4.
+- Why: replacing the master key only re-encrypts the small user keys, and a user's key could later be locked by their own passphrase instead (opt-in end-to-end) without touching their entries.
+- Not a fix for old backups: a backup still holds the wrapped key, and the master key still exists. Making deleted accounts unreadable in backups needs keys stored outside the database (a key service).
+
 ### Cravings + insights
-- Build: a "What are you craving?" module (a list, encrypted like every section; ties to the cue → craving → response → reward loop from *Atomic Habits*). An insights card works out patterns **in the browser** after unlocking, e.g. "You crave sugar most on days you feel stressed." The server never sees cravings or insights. A possible Pro feature.
-- Later and opt-in only: AI-written insights would send text to an AI service, so only when you tap "Analyze this month" and are told what's sent.
+- Build: a "What are you craving?" module (a list like any section; ties to the cue → craving → response → reward loop from *Atomic Habits*). An insights card finds patterns on the server, e.g. "You crave sugar most on days you feel stressed." Insights are shown only to you, never sold or used for ads. A possible Pro feature.
+- Later and opt-in only: AI-written insights send text to an AI service, so only when you tap "Analyze this month" and are told what's sent.
 - Validate:
-  - [ ] The Network tab shows no craving text or insights leaving the browser
+  - [ ] No craving text appears in logs or in any third-party request
 
 ### Link a priority to a goal (optional)
 - Build: each priority row gets a small "Goal" picker listing this month's, quarter's and year's goals (or none). Stored as an optional `goalId` on the checklist item. `/goals` shows "worked on N days" per goal, counted from linked priorities.

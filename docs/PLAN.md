@@ -19,14 +19,14 @@ A small daily journal inspired by _Chop Wood, Carry Water_: gratitude, reflectio
 | Tests | Vitest | Fast unit tests for helpers and rules |
 | Hosting | Vercel | Deploys on every push to `main` |
 
-**Environments:** one hosted Supabase project, used by local dev and the live site (decision 17). No Docker. Test accounts are kept apart from real ones by RLS. Because migrations run against the real journal, **back up the database before each migration** (the free tier has no restorable backups). Add a separate dev project if other people start using the app.
+**Environments:** one hosted Supabase project, used by local dev and the live site (decision 17). No Docker. Test accounts are kept apart from real ones by RLS. Because migrations run against the real journal, **dump the database before any migration that changes or removes existing data** (the free tier has no dashboard backups, so this is `supabase db dump`, wrapped as `npm run backup` in 7.4; migrations that only add things don't need it). Add a separate dev project if other people start using the app.
 
 ---
 
 ## Version 1 scope
 
-**In:** sign in (Google or email), write and edit any day's entry from the default modules, autosave, see past entries, end-to-end encryption, **usernames, connections and a mood feed**, delete account, privacy page, sign out.
-**Out, for now:** choosing/reordering modules (the `user_settings` column exists, but no UI), user-made modules, streaks, goals (and sharing them), messaging, comments or likes, AI prompts, admin roles, export, dark mode.
+**In:** sign in (Google or email), write and edit any day's entry from the default modules, autosave, see past entries, goals, streaks, a welcome screen and choosing your own sections, **usernames, connections and a mood feed**, delete account, privacy page, sign out.
+**Out, for now:** user-made modules, sharing goals, encrypting journal content (decision 19), messaging, comments or likes, AI prompts, admin roles, export, dark mode.
 
 ### Pages
 
@@ -38,14 +38,15 @@ A small daily journal inspired by _Chop Wood, Carry Water_: gratitude, reflectio
 | `/forgot-password`, `/reset-password` | Everyone | Request a reset link; set a new password |
 | `/auth/callback` | (not a page) | Google sends you back here; it creates the session cookie |
 | `/auth/confirm` | (not a page) | Links in confirmation and reset emails land here |
-| `/unlock` | Signed in | Shown once per device: enter journal passphrase (or set one up on first use; shows the recovery key) |
 | `/today` | Signed in | Redirects to `/day/<today in your time zone>` |
 | `/day/[date]` | Signed in | One day's entry. Any past day or today is editable; future dates are refused. Autosaves |
 | `/goals` | Signed in | This year's, quarter's and month's goals (collapsible), with statuses, optional due dates and a "How did it go?" review for each. Previous/next, and the next period open so you can plan ahead |
 | `/history` | Signed in | Current streak and days written this month, and a month calendar with written days marked; each day opens `/day/[date]` |
-| `/people` | Signed in | Today's moods from your connections, plus requests to accept and a box to connect by exact username. Asks you to pick a username on first visit |
-| `/settings` | Signed in | Username and display name, mood sharing (*ask every time* or *always share*), time zone, sign out, **delete account** (type "delete" to confirm; removes every row via cascade) |
-| `/privacy` | Everyone | Privacy policy: what's encrypted, what the server and your connections can see, what happens if you lose your passphrase |
+| `/welcome` | Signed in, first time | Shown once after the first sign-in (Google has no sign-up form): your name and username (can skip), then the default sections or your own pick |
+| `/settings/sections` | Signed in | "Customize your day": turn sections on or off and reorder them; linked from the bottom of the day page |
+| `/friends` | Signed in | Today's moods from your friends, plus requests to accept and a box to connect by exact username. Asks you to pick a username on first visit |
+| `/settings` | Signed in | Profile (name any time; username at most once every 30 days), your day's sections (links to `/settings/sections`), account (email, sign out). Later: mood sharing (*ask every time* or *always share*), time zone, **delete account** (type "delete" to confirm). In the header in place of Sign out |
+| `/privacy` | Everyone | Privacy policy: what's stored, who can see it (you, your connections, the app), what's never sold |
 
 ### How login works
 
@@ -66,9 +67,7 @@ sequenceDiagram
 
 After that, `proxy.ts` checks the cookie on every request. If there's no session, you go to `/login`.
 
-**Email + password** goes through Supabase Auth too: sign up → confirmation email → `/auth/confirm` → session. Prod needs a real email sender (e.g. Resend) set as Supabase's SMTP; the built-in one is rate-limited and for testing only.
-
-**The login password and the journal passphrase are separate.** Resetting a forgotten login password must not lock anyone out of their journal.
+**Email + password** goes through Supabase Auth too: sign up → confirmation email → `/auth/confirm` → session. Emails go through a dedicated Gmail account as Supabase's SMTP sender (from Phase 6.0); Supabase's built-in sender only reaches your own team, 2 emails an hour.
 
 ### Modules (what you write each day)
 
@@ -143,7 +142,7 @@ Supabase already has a users table (`auth.users`). The app adds:
 | `entry_id` | Which entry (links to `entries`) |
 | `user_id` | Whose block. Copied from the entry so RLS is a simple `user_id = auth.uid()`; a foreign key on `(entry_id, user_id)` keeps it matching the entry |
 | `type` | Module key, e.g. `grateful`; `unique (entry_id, type)`. Page order comes from `user_settings.modules` |
-| `ciphertext`, `iv` | The block's content, encrypted in the browser (see Privacy). Before Milestone 5 this is a plain `data jsonb`; during Milestone 5 both exist, and `data` is dropped at the end (see Privacy) |
+| `data` | The block's content as JSON, checked by that module's Zod schema. One block = one unit, so encrypting it later (see Privacy) needs no change to the shape |
 
 **`user_settings`**
 
@@ -155,42 +154,25 @@ Supabase already has a users table (`auth.users`). The app adds:
 
 **Time:** timestamps (`created_at`, `updated_at`) are stored in UTC. `entry_date` is a plain calendar date that is **never converted**: it's the day as the user lived it. "Today" = the current date in `user_settings.time_zone`.
 
-**`user_keys`**: see Privacy
-
 - **One entry per user per day:** saving again updates it.
 - **Row Level Security (RLS)** on every table: the database only returns your own rows. This works because queries run as the signed-in user, not with a secret key.
 - **Write limits in the database** (migration 0002): entries only from the day you joined to today, at most 20 sections a day, at most 120 writes a minute per person. They're triggers, not app code, because anyone signed in can call Supabase's API directly and skip our server. The counters live in a `private` schema the API doesn't expose.
 
-### Privacy & encryption
+### Privacy
 
-**Goal: the app owner cannot read what users write.** Encrypting on the server doesn't achieve that (the server holds the key), so journal content is **end-to-end encrypted** in the browser. This matches what dedicated journal apps do (Day One, Apple Journal, Standard Notes).
+**Goal: only you can see your journal in the app, and nothing is ever sold.**
 
-1. On first use, the user sets a **journal passphrase** (separate from Google login, which gives us no secret to build a key from).
-2. The browser creates a random **journal key** and locks it with a key derived from the passphrase (Web Crypto: PBKDF2 → AES-GCM).
-3. Only the locked key is stored (`user_keys`). Each block is encrypted before it's sent.
-4. A **recovery key** is shown once at setup. It also unlocks the journal key.
-5. New device: enter passphrase once → the key is kept on that device (IndexedDB, as a non-extractable `CryptoKey`) → the journal opens without a lock screen from then on. Signing out deletes it from the device.
+**What protects it now:**
+- **Row Level Security** on every table: the database only returns your own rows, even to someone calling Supabase's API directly.
+- **Supabase encrypts its disks**, and the app talks to it over HTTPS.
+- **Two-factor login** on GitHub, Vercel, Supabase and Google Cloud, since those accounts can reach everything.
+- **Write limits** in the database (see Data).
+- **Never log entry content**, including in error messages: logs hold error codes only.
+- **No ad or analytics SDKs, tracking pixels or third-party scripts** on journal pages: they can read what's on the page, and that's how most apps leak data. If usage stats are ever added, use ones that don't track individuals, and list them on `/privacy`.
 
-**`user_keys`**: `user_id`, `kdf_salt`, `kdf_iterations`, `wrapped_key`, `wrapped_key_iv`, `recovery_wrapped_key`, `recovery_iv`
+**Honest limits:** the journal isn't encrypted by the app (decision 19), so someone with the database (a leaked dump, or access to the Supabase dashboard) could read it, and so could the operator. The promise is policy, backed by the code: no admin view of entries, never read, never sold. `/privacy` says so: *"Your journal is stored on our database provider's encrypted disks and only you can see it in the app. We can technically access the database, but we never read, share or sell what you write."*
 
-**What's encrypted and what isn't** (decision 16): encrypt **what you write**, leave **when you wrote** readable.
-
-| Encrypted (only you can read it) | Readable by the server, on purpose |
-|---|---|
-| Every block's content, as one unit: section text, list items, checklist ticks, the prompt you answered, goal text, status and due dates, reviews | Which days, months, quarters and years have entries, and which sections each has (calendar, streak, write limits) |
-| | Block sizes |
-| | Your mood for each day (connections read it; see Connections & mood) |
-| | Account details: settings, time zone, join date, and the social layer (username, display name, connections) |
-
-Counts like a goal card's "x/y done" are worked out in the browser after decrypting. `/privacy` says it plainly: *"We can't read what you write. We can see which days you wrote and your mood."*
-
-**Tradeoffs we accept:**
-- Lost passphrase **and** lost recovery key = journal gone. The UI must say this plainly.
-- Zod checks on content run in the browser; the server only checks sizes and formats.
-- No server-side search, stats or AI over the text. Those would have to run in the browser.
-- We serve the JS, so a hacked deploy could steal passphrases. Two-factor login on GitHub, Vercel and Supabase is required.
-
-**Also:** never log entry content or decrypted data, including in error messages. **No ad or analytics SDKs, tracking pixels or third-party scripts** on journal pages: any outside script can read the page after it's decrypted, and that's how most apps leak data. If usage stats are ever added, use ones that don't track individuals, and list them on `/privacy`.
+**If encryption is added later** (EXECUTION "After v1"): server-side, AES-256-GCM, a server-only key, content only (decision 16): what you write is encrypted, while dates, which sections exist and moods stay readable, so the calendar, streak, limits and mood feed keep working. Add it before other people's journals are stored, or before advertising the app as encrypted.
 
 ### How a save works
 
@@ -198,8 +180,8 @@ Counts like a goal card's "x/y done" are worked out in the browser after decrypt
 
 ```
 type in a section → ~1s after typing stops (or on leaving the field / closing the tab)
-→ Zod check for that module (browser) → encrypt that block (browser)
-→ server action → check date + sizes → upsert that one block (as you, so RLS applies)
+→ Zod check for that module (browser, for quick feedback)
+→ server action → check date + Zod again → upsert that one block (as you, so RLS applies)
 → section shows "Saved ✓"  (or "Couldn't save · retry")
 ```
 
@@ -209,7 +191,7 @@ type in a section → ~1s after typing stops (or on leaving the field / closing 
 
 ### Connections & mood
 
-**Goal:** see how the people you know feel today, so you can reach out in real life. The feed shows **only** mood ("Marky feels sad today"), never journal content.
+**Goal:** see how the people you know feel today, so you can reach out in real life. In the app they're called **friends** (`/friends`, "friend request", "Remove friend"); in the database the table stays `connections`. The feed shows **only** mood ("Marky feels sad today"), never journal content.
 
 **Rules**
 - **Both people must accept.** A request stays pending until the other person accepts. No followers.
@@ -217,13 +199,13 @@ type in a section → ~1s after typing stops (or on leaving the field / closing 
 - **Mood is a fixed list** (draft: happy, calm, grateful, tired, stressed, anxious, sad, angry), not free text. Nothing private can leak through it, and it needs no moderation.
 - **You choose whether to share each day.** Setting: *ask every time* (default) or *always share*. Either way, you can unshare a single day.
 - **Removing a connection is silent.** The other person isn't notified and loses access straight away.
-- Mood is **not encrypted**, since connections must read it. The journal stays encrypted. `/privacy` says this plainly.
+- Connections see **only** moods you shared, never journal content. RLS enforces it. `/privacy` says this plainly.
 
-**Tables** (`daily_moods` arrives in migration 0003 in Phase 3, private only; the rest in migration 0007)
+**Tables** (`daily_moods` arrives in migration 0003 in Phase 3, private only; `profiles` in 0005, username changes in 0006, `connections` in 0007, sharing in 0008)
 
 | Table | Columns | Who can read it (RLS) |
 |---|---|---|
-| `profiles` | `user_id`, `username` (unique, lowercase `a–z 0–9 _`, 3–20), `display_name` (1–40) | You, and your accepted connections. Connecting looks up one exact username through a function, so nobody can list all users |
+| `profiles` | `user_id`, `username` (unique, lowercase `a–z 0–9 _`, 3–20), `display_name` (1–40) | You, and your accepted connections. A friend request looks up one exact username inside a function, so nobody can list or search users |
 | `connections` | `requester_id`, `addressee_id`, `status` (`pending` / `accepted`), `created_at`, `accepted_at`. One row per pair; can't connect to yourself | Only the two people in it. The requester creates it; only the addressee can accept; either can delete (decline, cancel, remove) |
 | `daily_moods` | `user_id`, `mood_date`, `mood`, `shared`, `updated_at`. One per user per day | You; your accepted connections, only when `shared` is true |
 | `user_settings` | + `mood_sharing` (`ask` / `always`, default `ask`) | You |
@@ -238,7 +220,7 @@ Mood lives in its own table, not in `entry_blocks`, so no rule ever opens the jo
 
 Not planned yet. What's allowed (decision 18):
 
-- **Never sell journal content or moods, and never show ads targeted at them** (cravings, moods, anything you wrote). It would break the encryption promise, and mental-health data is the most tightly regulated kind (FTC actions against BetterHelp, GoodRx and Flo; Washington's My Health My Data Act; GDPR; California's opt-out).
+- **Never sell journal content or moods, and never show ads targeted at them** (cravings, moods, anything you wrote). It would break the privacy promise, and mental-health data is the most tightly regulated kind (FTC actions against BetterHelp, GoodRx and Flo; Washington's My Health My Data Act; GDPR; California's opt-out).
 - **Paid plans are the main model:** a subscription or one-time "Pro" (extra modules, insights, export, themes).
 - **Sponsors are fine if everyone sees the same thing**, nothing about the user picks them, and they're labeled (e.g. a sponsored prompt pack, or a book recommendation beside its quote).
 - **Book affiliate links are fine:** the quotes already credit a book, so a "Get the book" link with an affiliate tag fits. Same link for everyone, no personal data.
@@ -249,7 +231,7 @@ Paid plans, when they come:
 
 - **A user's plan never goes in `user_settings`:** users can update their own settings row. Plans go in their own table (e.g. `subscriptions`) that users can read but only the server writes, from a payment webhook.
 - **Limits live in one config** (e.g. `plans = { free: { maxModules: 5 }, pro: { … } }`), and **the server enforces them** in its actions. The page only shows them.
-- **Gate modules and features, not items inside a section.** After encryption the server can't see inside a section, so item limits could only be enforced in the browser and bypassed. Module types stay visible, so module limits are enforceable.
+- **Gate modules and features in the server's actions.** If content is encrypted later, keep this server-side encryption, so limits inside a section stay enforceable.
 - **Downgrades never hide or delete anything:** everything already written stays readable; only adding more is blocked.
 - **Hosting changes once you charge:** Vercel Hobby is non-commercial only (Pro ≈ $20/mo); Supabase Pro (≈ $25/mo) avoids paused projects; Stripe takes a cut per payment.
 
@@ -262,18 +244,21 @@ Paid plans, when they come:
 | 3 | ~~Must-haves for v1~~ | **Decided:** this plan, plus (2026-12-24) a calendar, looking back and streaks in Phase 4; badges and rewards after v1 | |
 | 4 | ~~Time zone for "today"~~ | **Decided:** per user, detected from the browser; `entry_date` is never converted | |
 | 5 | ~~Editing past days~~ | **Decided:** any day from the day you joined up to today; no future days. Enforced in the database too (2026-12-24) | |
-| 6 | ~~How long the journal stays unlocked~~ | **Decided:** passphrase once per device, then remembered until sign-out | |
+| 6 | ~~How long the journal stays unlocked~~ | **No longer applies:** no passphrase or lock screen (decision 19) | |
 | 7 | ~~Saving~~ | **Decided:** autosave per section, with a status on each | |
 | 8 | ~~Deleting your account~~ | **Decided:** delete button in v1 (`/settings`); all rows cascade from `auth.users` | |
-| 9 | ~~Privacy policy page~~ | **Decided:** `/privacy` before prod; explains the encryption promise | |
+| 9 | ~~Privacy policy page~~ | **Decided:** `/privacy` before launch; says plainly what's stored, who can see it, and that nothing is sold | |
 | 10 | ~~How people connect~~ | **Decided (2026-12-24):** both must accept; find by exact username only | |
 | 11 | ~~Sharing mood~~ | **Decided (2026-12-24):** choose each day; setting for *ask every time* or *always share*; only mood is shared | |
 | 12 | ~~Mood list~~ | **Decided (2026-12-24):** happy, calm, grateful, tired, stressed, anxious, sad, angry; checked by the database | |
 | 13 | Blocking | Removing is enough for v1, or add block so a removed person can't send a new request | Decide at 6.2 |
 | 14 | ~~What counts as a completed day~~ | **Decided (2026-12-24):** you wrote anything at all, even just a mood. Stats: current streak and days written this month only (no priorities count) | |
 | 15 | ~~Goals~~ | **Decided (2026-12-24):** yearly, quarterly and monthly; status + optional due date (no "why"); one `/goals` page, collapsed card on the day page; review any time on `/goals` and via a card at each period's end; built on `entries.period`. Linking a priority to a goal moved to after v1 | |
-| 16 | ~~What to encrypt~~ | **Decided (2026-12-24):** content only. Every block's content is encrypted; dates, which sections exist, block sizes and moods stay readable, so the calendar, streak, write limits and the mood feed keep working on the server. Plaintext journal data is never migrated: entries written before Phase 5 is live are test data, deleted at 5.7 (optional export first) | |
-| 17 | ~~Dev and prod databases~~ | **Decided (2026-12-28):** one Supabase project, since you're the only user. After 5.7 it holds only encrypted content and becomes the real journal. Back up before each migration. Add a dev project if others join | |
+| 16 | ~~What to encrypt~~ | **Decided (2026-12-24):** content only. Every block's content is encrypted; dates, which sections exist, block sizes and moods stay readable, so the calendar, streak, write limits and the mood feed keep working on the server. Kept as the plan for when encryption is added (decision 19) | |
+| 19 | ~~Encryption~~ | **Decided (2026-12-30): not in v1.** The MVP is the journal. RLS, Supabase's disk encryption and two-factor login already cover a single user; app-level encryption adds a key you can't lose, two migrations and a change to every query, for a fairly unlikely leak. Friends will use v1 too; they know you, and `/privacy` states the limits. **Add encryption before strangers can sign up** (sharing the app publicly). If added: server-side (not end-to-end), content only (decision 16). Plan in EXECUTION "After v1" | |
+| 20 | ~~First sign-in~~ | **Decided (2026-12-30):** a welcome screen: name + username (skippable), then the default template or customize (sections on/off and order). No presets. Mood, quote and goals always show. Turning a section off hides it; nothing is deleted | |
+| 21 | ~~Changing your username~~ | **Decided (2026-12-30):** at most once every 30 days, enforced by the database (0006); the first change has no wait, for typos. Name any time. Only in Settings, not on `/friends` | |
+| 17 | ~~Dev and prod databases~~ | **Decided (2026-12-28):** one Supabase project, since you're the only user. It's the real journal now. Dump before migrations that change existing data. **Add a separate dev project at launch (7.3)**, since friends will be using it and the check scripts shouldn't run beside their data | |
 | 18 | ~~Making money~~ | **Decided (2026-12-28):** paid plans, plus sponsors everyone sees the same way. Never sell or target ads on journal content or moods; any data sharing opt-in and aggregate only (see Later: making money) | |
 
 Decision 13 is still open; it isn't needed before Phase 6.
@@ -291,9 +276,9 @@ Each one ends with something you can run, plus a check that it works.
 | 2 | **Database** | `entries`, `entry_blocks`, `user_settings` + RLS (walked through together before running) | A second account can't see your rows | Tables, unique constraints, RLS policies |
 | 3 | **Today page** | Module registry, form, Zod, server action, save + edit (plain `data jsonb`, dev only) | Entry saves and survives a refresh | Server actions, validation on both sides |
 | 4 | **History + goals** | Calendar, looking back (1 week / 1 month / 3 months / 1 year ago); yearly, quarterly and monthly goals with reviews; streaks and stats | Past days show on the calendar; goals can be set ahead and reviewed; streaks match by hand | Date maths, aggregating, empty states, evolving a schema |
-| 5 | **Encryption** | `user_keys`, passphrase setup, unlock, encrypt/decrypt blocks, recovery key | DB shows only ciphertext; entries open on a second browser with the passphrase | Web Crypto, key derivation, key wrapping |
-| 6 | **Connections & mood** | `profiles`, `connections`, `daily_moods` + RLS, username, requests, mood picker with share choice, `/people` feed | A connection sees your shared mood; a stranger, a pending request and an unshared day see nothing | RLS across users, security-definer functions, privacy by design |
-| 7 | **Deploy** | `/settings` (delete account), `/privacy`, email sender (SMTP), backups | Works on the live URL with Google and email sign-in; deleting a test account leaves no rows | Env vars per environment, OAuth redirect URLs for prod |
+| 5 | ~~Encryption~~ | Skipped for v1 (decision 19); planned under After v1 | | |
+| 6 | **Connections & mood** | `profiles`, `connections`, `daily_moods` + RLS, username, requests, mood picker with share choice, `/friends` feed | A connection sees your shared mood; a stranger, a pending request and an unshared day see nothing | RLS across users, security-definer functions, privacy by design |
+| 7 | **Deploy** | `/settings` (delete account), polish (error pages, home-screen icon, empty states), `/privacy`, separate dev project, backups | Works on the live URL with Google and email sign-in; deleting a test account leaves no rows | Env vars per environment, OAuth redirect URLs for prod |
 | 8+ | **One feature at a time** | Sharing goals → choosing modules → weekly reviews → … | Each ships on its own | — |
 
 ---
