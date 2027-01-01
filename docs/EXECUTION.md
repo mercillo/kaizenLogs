@@ -303,7 +303,7 @@ See *Connections & mood* in [PLAN.md](PLAN.md). Only mood is ever shared, never 
 
 - Why: Supabase's built-in email only reaches members of your Supabase team, 2 emails an hour, so friends' sign-up and password-reset emails fail (`email_address_not_authorized`).
 - You (not Claude) set it up; the app password never goes in the chat or the repo:
-  1. Create a Gmail account for the app (e.g. `kaizenlogs.app@gmail.com`), turn on 2-Step Verification, then create an **app password** at myaccount.google.com/apppasswords.
+  1. Gmail account for the app: `kaizenlogs.app@gmail.com` (created). Turn on 2-Step Verification, then create an **app password** at myaccount.google.com/apppasswords.
   2. Supabase → *Authentication → Emails → SMTP Settings*: enable custom SMTP. Host `smtp.gmail.com`, port `587`, username = the Gmail address, password = the app password, sender email = the same Gmail address, sender name `KaizenLogs`.
   3. Supabase → *Authentication → Rate Limits*: emails per hour to 30 or so.
 - Validate:
@@ -402,9 +402,9 @@ See *Connections & mood* in [PLAN.md](PLAN.md). Only mood is ever shared, never 
 Three checkpoints; each page checked at 320px and 1280px, in light and dark.
 
 **7.2b-1 Foundations**
-- Build: colour tokens for light and dark (CSS variables; `data-theme` on `<html>` for an explicit choice, the device setting otherwise), Space Grotesk + Inter via `next/font`; the theme switch (Light / Dark / Match my device) in the top bar and Settings, applied by an inline script before first paint; top bar on wide screens, bottom tab bar on phones (active tab highlighted, safe-area aware); shared card, button, input and chip styles.
+- Build: colour tokens for light and dark (CSS variables; `data-theme` on `<html>` for an explicit choice, the device setting otherwise), Space Grotesk + Inter via `next/font`; the theme switch (Light / Dark; the device's setting until you pick) in the top bar and Settings, applied by an inline script before first paint; top bar on wide screens, bottom tab bar on phones (active tab highlighted, safe-area aware); shared card, button, input and chip styles.
 - Validate:
-  - [x] Reloading in Dark never flashes light, and vice versa; "Match my device" follows the OS
+  - [x] Reloading in Dark never flashes light, and vice versa; with nothing picked it follows the OS
   - [x] Tab bar on phones, top bar from tablet width up; the current page is highlighted
   - [x] Text passes 4.5:1 in both themes
 
@@ -412,7 +412,7 @@ Three checkpoints; each page checked at 320px and 1280px, in light and dark.
 - Build: weekday + big date, streak card with the week strip, quote card, emoji mood chips, sections as cards; on wide screens a side column with the streak, this month's goals and a friends preview (today's shared moods, links to `/friends`).
 - Validate:
   - [ ] Matches the mockup at phone and desktop width, in both themes
-  - [ ] Autosave, mood sharing and goals still work exactly as before
+  - [x] Autosave, mood sharing and goals still work exactly as before
 
 **7.2b-3 Everything else**
 - Build: Goals, History, Friends (feed posts), Settings, welcome, sign-in / sign-up, landing, privacy, 404 and error pages in the new style.
@@ -430,15 +430,26 @@ Three checkpoints; each page checked at 320px and 1280px, in light and dark.
   - **A separate dev project** (PLAN decision 17), since friends' data is in the current one, which becomes prod. Create it, run every file in `supabase/migrations/` in order, and compare its schema with prod (they should match; if not, fix the migrations). Point `.env.local` at dev, recreate test accounts A, B and C there, and run the check scripts only against dev from now on. Vercel stays on prod.
   - **`npm run backup`**, which runs `supabase db dump` against prod into a gitignored file (the database password is typed in, never stored). The free tier has no dashboard backups, so this is the only backup.
   - Keep using "expand, then contract" for migrations, and run `npm run backup` before any that changes or removes existing data (migrations that only add things don't need it).
+  - **The domain `kaizenlogs.com`** (bought on Namecheap; you do these in the dashboards, in this order):
+    1. **Email forwarding** (done): Namecheap → *Advanced DNS → Mail Settings* = Email Forwarding, and *Redirect Email*: `support` → `kaizenlogs.app@gmail.com`. It's `CONTACT_EMAIL` in `src/lib/site.ts`.
+    2. **Vercel** → project → *Settings → Domains*: add `kaizenlogs.com`, and `www.kaizenlogs.com` redirecting to it.
+    3. **Namecheap** → *Advanced DNS*: add exactly the records Vercel shows (usually an `A` record for `@` and a `CNAME` for `www`). Leave the mail records alone. Don't switch the nameservers to Vercel: that turns off Namecheap's email forwarding.
+    4. Wait for Vercel to show the domain as valid. The SSL certificate is free and appears by itself.
+    5. **Supabase** (prod) → *Authentication → URL Configuration*: Site URL `https://kaizenlogs.com`; add `https://kaizenlogs.com/**` to the redirect URLs. Keep the `vercel.app` and localhost ones.
+    6. **Google Cloud** → OAuth consent screen: add `kaizenlogs.com` as an authorized domain, and set the home page to `https://kaizenlogs.com` and the privacy policy to `https://kaizenlogs.com/privacy`. The redirect URI stays the Supabase callback.
+    7. **README**: change the "Live site" link to `https://kaizenlogs.com` (Claude can do this once the domain works).
 - Validate:
-  - [ ] Two-factor login is on for GitHub, Vercel, Supabase, Google Cloud and the app's Gmail
+  - [ ] Two-factor login is on for GitHub, Vercel, Supabase, Google Cloud, Namecheap and the app's Gmail
   - [ ] `.env.local` points at dev; Vercel points at prod
-  - [ ] The service-role key is a server-only env var (no `NEXT_PUBLIC_` prefix)
+  - [ ] No service-role or secret key in the app, `.env.local` or Vercel (delete account uses the `delete_my_account` function instead)
   - [ ] `npm run backup` produces a dump, and git ignores it
   - [ ] Supabase shows 2 projects, still on the free plan
+  - [x] An email to `support@kaizenlogs.com` from another account arrives at the app's Gmail
+  - [ ] `https://kaizenlogs.com` opens the app with a padlock; `www.` and the `vercel.app` address end up there too, or still work
+  - [ ] On `kaizenlogs.com`: Google sign-in, and the sign-up confirmation and password-reset links, all come back to `kaizenlogs.com`
 
 ### 7.5 Live smoke test
-- Validate on the live URL:
+- Validate on the live URL (`https://kaizenlogs.com`):
   - [ ] Google sign-in
   - [ ] Email sign-up with a real inbox: the confirmation arrives from your sender
   - [ ] Write an entry → refresh: it's saved
