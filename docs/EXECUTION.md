@@ -431,7 +431,10 @@ Three checkpoints; each page checked at 320px and 1280px, in light and dark.
 
 ### 7.4 Launch setup
 - Build:
-  - **A separate dev project** (PLAN decision 17), since friends' data is in the current one, which becomes prod. Create it, run every file in `supabase/migrations/` in order, and compare its schema with prod (they should match; if not, fix the migrations). Point `.env.local` at dev, recreate test accounts A, B and C there, and run the check scripts only against dev from now on. Vercel stays on prod.
+  - **One database for now (decided January 1, 2027).** Local development, the check scripts and the live site all share the one Supabase project. A separate dev project waits until other people use the app more: see *After v1*. Until then:
+    - The check scripts only touch test accounts A, B and C, and clean up after themselves.
+    - Run `npm run backup` before any migration that changes or removes data.
+    - Test new features on the test accounts, not on real ones.
   - **`npm run backup`**, which runs `supabase db dump` against prod into a gitignored file (the database password is typed in, never stored). The free tier has no dashboard backups, so this is the only backup.
   - Keep using "expand, then contract" for migrations, and run `npm run backup` before any that changes or removes existing data (migrations that only add things don't need it).
   - **The domain `kaizenlogs.com`** (bought on Namecheap; you do these in the dashboards, in this order):
@@ -444,10 +447,9 @@ Three checkpoints; each page checked at 320px and 1280px, in light and dark.
     7. **README**: change the "Live site" link to `https://kaizenlogs.com` (done).
 - Validate:
   - [ ] Two-factor login is on for GitHub, Vercel, Supabase, Google Cloud, Namecheap and the app's Gmail
-  - [ ] `.env.local` points at dev; Vercel points at prod
   - [ ] No service-role or secret key in the app, `.env.local` or Vercel (delete account uses the `delete_my_account` function instead)
   - [ ] `npm run backup` produces a dump, and git ignores it
-  - [ ] Supabase shows 2 projects, still on the free plan
+  - [ ] Supabase is still on the free plan
   - [x] An email to `support@kaizenlogs.com` from another account arrives at the app's Gmail
   - [x] `https://kaizenlogs.com` opens the app with a padlock, and the `vercel.app` address still works
   - [x] `https://www.kaizenlogs.com` redirects to `https://kaizenlogs.com`
@@ -473,6 +475,36 @@ Three checkpoints; each page checked at 320px and 1280px, in light and dark.
 Each new feature (sharing goals, choosing modules, export…) gets its own mini-plan in this same format: steps → checks → checkpoint.
 
 **Ready to go** (planned during Phase 4, set aside for v1):
+
+### More sections: custom and new built-in (your request, January 1, 2027)
+Two parts. Build custom sections first, because the built-in ones can reuse what it adds.
+
+**Custom sections: make your own**
+- Build: in Settings → Customize your day, add your own section: a name (for example "Workout", "Wins at work" or "Tomorrow I will") and a kind, either checklist, list or text, reusing the existing kinds and editors. Rename it or turn it off any time.
+- Design sketch:
+  - Definitions live per user, for example `user_settings.custom_sections` as `[{ id, label, kind }]`, checked by a schema and by size limits in the database.
+  - Each custom section saves as an `entry_blocks` row with the type `custom_<id>`, inside the existing type check (`^[a-z][a-z_]{0,31}$`) and the 20 KB limit.
+  - `user_settings.modules` lists them next to the built-in ones, so ordering and on/off already work.
+  - Deleting a custom section retires it, like built-in ones: old days keep their text.
+- Needs: one migration (the definitions column plus its checks), with a walk-through before it runs and a backup first.
+- Validate:
+  - [ ] Add "Workout" as a checklist: it shows on today, saves, and keeps its place in the order
+  - [ ] Renaming it keeps what you wrote; turning it off and on again brings it back
+  - [ ] Another account can't see or write your custom sections (rls-check)
+  - [ ] A name that's too long, too many sections, or an unknown kind is refused, in the app and in the database
+
+**New built-in sections**
+- Candidates, each its own small build (a new kind and editor, or one registry line if an existing kind fits):
+  - **Habit tracker:** the same few habits every day, ticked off, with a per-habit streak.
+  - **Sleep:** hours and quality.
+  - **Water:** a count of glasses.
+  - **Workout log:** what you did and for how long.
+- Pick which ones first when we get here. A new module of an existing kind needs no database change.
+- Validate each: it saves and reloads, it's off by default for existing users, and Settings can turn it on.
+
+### A separate dev database (when more people use it)
+- Build: a second free Supabase project for development. Delete the old `ubdbqorbdsxrttsmoikc` project first, to free the slot. Run every migration in order, point `.env.local` at it, recreate test accounts A, B and C, set its Site URL to `http://localhost:3000`, and run the check scripts only there.
+- Why wait: while you're the main user, a second project is extra setup that protects little. Once friends rely on the app, testing against their data becomes the bigger risk.
 
 ### Encrypt journal content (server-side)
 When: before strangers can sign up (sharing the app publicly), or before calling the app encrypted (PLAN decision 19). Server-side and content only (decisions 16, 19); the reasoning is in ARCHITECTURE.md.
