@@ -22,7 +22,7 @@ export function UseDefaultTemplate() {
       <Button
         type="button"
         disabled={pending}
-        className="w-full sm:w-auto sm:self-start"
+        className="w-full"
         onClick={() =>
           startTransition(async () => {
             const result = await finishWelcome(browserTimeZone(), [

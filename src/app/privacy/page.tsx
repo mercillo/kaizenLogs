@@ -116,15 +116,16 @@ export default function PrivacyPage() {
         </p>
         <ul className="list-disc pl-5">
           <li>
-            <strong>Supabase</strong> stores the database and handles sign-in,
-            including sending sign-in and confirmation emails.
+            <strong>Supabase</strong> stores the database and handles sign-in.
           </li>
           <li>
             <strong>Vercel</strong> hosts the app.
           </li>
           <li>
-            <strong>Google</strong>, if you choose &ldquo;Sign in with
-            Google&rdquo;.
+            <strong>Google</strong>: Gmail delivers our account emails
+            (confirming your email address and resetting your password), so it
+            sees your email address and those messages. Google also handles
+            &ldquo;Sign in with Google&rdquo;, if you choose it.
           </li>
         </ul>
         <p>

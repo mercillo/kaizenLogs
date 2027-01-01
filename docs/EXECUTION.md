@@ -299,7 +299,7 @@ See *Connections & mood* in [PLAN.md](PLAN.md). Only mood is ever shared, never 
 
 ### 6.0 Email sender (so friends can sign up)
 
-> **TODO, before inviting friends.** Not needed to build 6.1–6.5: the test accounts already exist, and test account C can be made in Supabase → *Authentication → Users → Add user* with "Auto confirm". Do this before 7.5 at the latest.
+> **Done January 1, 2027:** emails are sent through `kaizenlogs.app@gmail.com`, and the privacy page says Gmail delivers them.
 
 - Why: Supabase's built-in email only reaches members of your Supabase team, 2 emails an hour, so friends' sign-up and password-reset emails fail (`email_address_not_authorized`).
 - You (not Claude) set it up; the app password never goes in the chat or the repo:
@@ -307,8 +307,8 @@ See *Connections & mood* in [PLAN.md](PLAN.md). Only mood is ever shared, never 
   2. Supabase → *Authentication → Emails → SMTP Settings*: enable custom SMTP. Host `smtp.gmail.com`, port `587`, username = the Gmail address, password = the app password, sender email = the same Gmail address, sender name `KaizenLogs`.
   3. Supabase → *Authentication → Rate Limits*: emails per hour to 30 or so.
 - Validate:
-  - [ ] Sign up with an address that isn't on your Supabase team (e.g. a `+test` alias of your Gmail): the confirmation arrives from KaizenLogs, and its link signs you in
-  - [ ] Forgot password for that account: the reset email arrives and works
+  - [x] Sign up with an address that isn't on your Supabase team (e.g. a `+test` alias of your Gmail): the confirmation arrives from KaizenLogs, and its link signs you in
+  - [x] Forgot password for that account: the reset email arrives and works
   - [ ] Delete that test user in *Authentication → Users*
 
 ### 6.1 Profiles + usernames
@@ -441,7 +441,7 @@ Three checkpoints; each page checked at 320px and 1280px, in light and dark.
     4. Wait for Vercel to show the domain as valid. The SSL certificate is free and appears by itself.
     5. **Supabase** (prod) → *Authentication → URL Configuration*: Site URL `https://kaizenlogs.com`; add `https://kaizenlogs.com/**` to the redirect URLs. Keep the `vercel.app` and localhost ones.
     6. **Google Cloud** → OAuth consent screen: add `kaizenlogs.com` as an authorized domain, and set the home page to `https://kaizenlogs.com` and the privacy policy to `https://kaizenlogs.com/privacy`. The redirect URI stays the Supabase callback.
-    7. **README**: change the "Live site" link to `https://kaizenlogs.com` (Claude can do this once the domain works).
+    7. **README**: change the "Live site" link to `https://kaizenlogs.com` (done).
 - Validate:
   - [ ] Two-factor login is on for GitHub, Vercel, Supabase, Google Cloud, Namecheap and the app's Gmail
   - [ ] `.env.local` points at dev; Vercel points at prod
@@ -449,8 +449,9 @@ Three checkpoints; each page checked at 320px and 1280px, in light and dark.
   - [ ] `npm run backup` produces a dump, and git ignores it
   - [ ] Supabase shows 2 projects, still on the free plan
   - [x] An email to `support@kaizenlogs.com` from another account arrives at the app's Gmail
-  - [ ] `https://kaizenlogs.com` opens the app with a padlock; `www.` and the `vercel.app` address end up there too, or still work
-  - [ ] On `kaizenlogs.com`: Google sign-in, and the sign-up confirmation and password-reset links, all come back to `kaizenlogs.com`
+  - [x] `https://kaizenlogs.com` opens the app with a padlock, and the `vercel.app` address still works
+  - [x] `https://www.kaizenlogs.com` redirects to `https://kaizenlogs.com`
+  - [x] On `kaizenlogs.com`: Google sign-in, and the sign-up confirmation and password-reset links, all come back to `kaizenlogs.com`
 
 ### 7.5 Live smoke test
 - Validate on the live URL (`https://kaizenlogs.com`):
