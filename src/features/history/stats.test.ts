@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { currentStreak, monthProgress } from "./stats";
+import { currentStreak, lastSevenDays, monthProgress } from "./stats";
 
 const days = (...list: string[]) => new Set(list);
 
@@ -69,5 +69,31 @@ describe("monthProgress", () => {
     expect(
       monthProgress("2026-12", days("2026-12-24"), "2026-12-22", "2026-12-24"),
     ).toEqual({ done: 1, possible: 3 });
+  });
+});
+
+describe("lastSevenDays", () => {
+  test("is the 7 days ending today, oldest first, with what counted", () => {
+    const days = lastSevenDays(
+      new Set(["2026-12-31", "2026-12-29"]),
+      "2026-12-31",
+    );
+    expect(days.map((d) => d.date)).toEqual([
+      "2026-12-25",
+      "2026-12-26",
+      "2026-12-27",
+      "2026-12-28",
+      "2026-12-29",
+      "2026-12-30",
+      "2026-12-31",
+    ]);
+    expect(days.map((d) => d.initial).join("")).toBe("FSSMTWT");
+    expect(days.filter((d) => d.counted).map((d) => d.date)).toEqual([
+      "2026-12-29",
+      "2026-12-31",
+    ]);
+    expect(days.filter((d) => d.isToday).map((d) => d.date)).toEqual([
+      "2026-12-31",
+    ]);
   });
 });

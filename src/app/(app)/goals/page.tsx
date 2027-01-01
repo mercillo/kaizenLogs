@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { buttonStyles } from "@/components/ui/button-styles";
+import { PageHeader, pillLinkStyles } from "@/components/ui/page-header";
 import { getUserId } from "@/features/auth/user";
 import {
   formatMonth,
@@ -27,9 +28,7 @@ export const metadata: Metadata = { title: "Goals" };
 export default function GoalsPage({ searchParams }: PageProps<"/goals">) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
-      <Suspense
-        fallback={<p className="text-foreground/70">Loading your goals…</p>}
-      >
+      <Suspense fallback={<p className="text-muted">Loading your goals…</p>}>
         {searchParams.then(({ month }) => (
           <Goals month={typeof month === "string" ? month : undefined} />
         ))}
@@ -42,7 +41,7 @@ export default function GoalsPage({ searchParams }: PageProps<"/goals">) {
 async function Goals({ month: requested }: { month?: string }) {
   const [userId, settings] = await Promise.all([getUserId(), getMySettings()]);
   if (!userId || !settings) {
-    return <p className="text-foreground/70">Setting up your journal…</p>;
+    return <p className="text-muted">Setting up your journal…</p>;
   }
 
   const today = todayIn(settings.timeZone);
@@ -63,13 +62,10 @@ async function Goals({ month: requested }: { month?: string }) {
 
   return (
     <>
-      <header className="flex flex-col gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-          Goals
-        </h1>
-        <p className="text-foreground/70">{formatMonth(month)}</p>
+      <PageHeader eyebrow="Goals" title={formatMonth(month)}>
         <MonthNav month={month} first={first} last={last} />
-      </header>
+      </PageHeader>
+      <p className="-mt-2 text-muted">This month, its quarter and its year.</p>
 
       {periods.map(({ period, start }) => {
         const saved = blocks[`${period}:${start}`] ?? {};
@@ -99,28 +95,20 @@ function MonthNav({
   first: string;
   last: string;
 }) {
-  const linkStyles = "text-sm font-medium underline underline-offset-4";
-  const spacer = <span aria-hidden="true" className="w-28" />;
   const previous = shiftMonth(month, -1);
   const next = shiftMonth(month, 1);
+  if (month <= first && month >= last) return null;
   return (
-    <nav
-      aria-label="Months"
-      className="flex items-center justify-between gap-3"
-    >
-      {month > first ? (
-        <Link href={`/goals?month=${previous}`} className={linkStyles}>
+    <nav aria-label="Months" className="flex flex-wrap items-center gap-2">
+      {month > first && (
+        <Link href={`/goals?month=${previous}`} className={pillLinkStyles}>
           ← {formatMonth(previous)}
         </Link>
-      ) : (
-        spacer
       )}
-      {month < last ? (
-        <Link href={`/goals?month=${next}`} className={linkStyles}>
+      {month < last && (
+        <Link href={`/goals?month=${next}`} className={pillLinkStyles}>
           {formatMonth(next)} →
         </Link>
-      ) : (
-        spacer
       )}
     </nav>
   );
@@ -129,10 +117,10 @@ function MonthNav({
 function CantOpenGoals() {
   return (
     <div className="flex flex-col items-start gap-4">
-      <h1 className="text-2xl font-semibold tracking-tight">
+      <h1 className="text-3xl font-bold tracking-tight">
         Can&apos;t open these goals
       </h1>
-      <p className="text-foreground/70">
+      <p className="text-muted">
         You can set goals from the month you joined up to next month.
       </p>
       <Link href="/goals" className={buttonStyles("primary")}>

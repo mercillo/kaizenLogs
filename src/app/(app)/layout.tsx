@@ -1,46 +1,40 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import {
+  TabBar,
+  TabBarView,
+  TopBar,
+  TopBarView,
+} from "@/features/navigation/app-nav";
 import { getMySettings } from "@/features/settings/queries";
 
-// Wraps every signed-in page.
+// Wraps every signed-in page: a top bar on wide screens, a tab bar on
+// phones (PLAN decision 23).
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <>
-      <header className="border-b border-foreground/10">
-        <div className="mx-auto flex w-full max-w-2xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
-          <Link href="/today" className="font-semibold tracking-tight">
-            KaizenLogs
-          </Link>
-          <nav aria-label="Main" className="flex items-center gap-3 sm:gap-4">
-            <Link
-              href="/goals"
-              className="text-sm font-medium underline-offset-4 hover:underline"
-            >
-              Goals
-            </Link>
-            <Link
-              href="/history"
-              className="text-sm font-medium underline-offset-4 hover:underline"
-            >
-              History
-            </Link>
-            <Link
-              href="/friends"
-              className="text-sm font-medium underline-offset-4 hover:underline"
-            >
-              Friends
-            </Link>
-            <Link
-              href="/settings"
-              className="text-sm font-medium underline-offset-4 hover:underline"
-            >
-              Settings
-            </Link>
-          </nav>
-        </div>
-      </header>
-      {children}
+      {/* For keyboard users: jump past the menu. Visible only when focused. */}
+      <a
+        href="#content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-30 focus:rounded-lg focus:bg-background focus:px-4 focus:py-2 focus:text-sm focus:font-medium"
+      >
+        Skip to content
+      </a>
+      {/* The current path streams in; until then, the bar without a highlight. */}
+      <Suspense fallback={<TopBarView pathname={null} />}>
+        <TopBar />
+      </Suspense>
+      {/* Room at the bottom on phones so the tab bar never covers content. */}
+      <div
+        id="content"
+        tabIndex={-1}
+        className="flex flex-1 flex-col pb-[calc(5rem+env(safe-area-inset-bottom))] outline-none md:pb-0"
+      >
+        {children}
+      </div>
+      <Suspense fallback={<TabBarView pathname={null} />}>
+        <TabBar />
+      </Suspense>
       {/* Reads the session, so it streams in without holding up the page. */}
       <Suspense fallback={null}>
         <FirstSignInSetup />

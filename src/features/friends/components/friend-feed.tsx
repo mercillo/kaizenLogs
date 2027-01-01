@@ -18,7 +18,7 @@ export function FriendFeedList({
 }) {
   if (feed.posts.length === 0 && !feed.hasOlder) {
     return (
-      <p className="text-sm text-foreground/70">
+      <p className="text-sm text-muted">
         No moods shared yet. When a friend shares how they&apos;re feeling, it
         shows up here.
       </p>
@@ -28,9 +28,9 @@ export function FriendFeedList({
   return (
     <>
       {feed.posts.length === 0 ? (
-        <p className="text-sm text-foreground/70">Nothing shared this week.</p>
+        <p className="text-sm text-muted">Nothing shared this week.</p>
       ) : (
-        <ul className="divide-y divide-foreground/10">
+        <ul className="divide-y divide-line">
           {feed.posts.map(({ person, date, mood }) => {
             const info = MOODS.find((m) => m.id === mood)!;
             return (
@@ -47,11 +47,11 @@ export function FriendFeedList({
                     {feelsVerb(date, today)} {info.label.toLowerCase()}
                     <Streak days={streaks.get(person.userId)} />
                   </p>
-                  <p className="text-sm text-foreground/60">
+                  <p className="text-sm text-muted">
                     {feedDayLabel(date, today)}
                   </p>
                   {suggestCheckIn(mood, date, today) && (
-                    <p className="mt-1 text-sm text-foreground/70">
+                    <p className="mt-1 text-sm text-muted">
                       Maybe check in on them?
                     </p>
                   )}
@@ -65,7 +65,7 @@ export function FriendFeedList({
         <Link
           href={olderHref}
           scroll={false}
-          className="self-start text-sm font-medium underline underline-offset-4"
+          className="self-start text-sm font-semibold text-accent underline-offset-4 hover:underline"
         >
           Show older
         </Link>

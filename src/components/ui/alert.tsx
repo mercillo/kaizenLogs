@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
 const tones = {
-  error: "border-red-500/40 bg-red-500/10",
-  success: "border-green-500/40 bg-green-500/10",
+  error: "border-danger/40 bg-danger/10",
+  success: "border-success/40 bg-success/10",
 };
 
 export function Alert({
@@ -15,7 +15,7 @@ export function Alert({
   return (
     <p
       role={tone === "error" ? "alert" : "status"}
-      className={`rounded-lg border px-4 py-3 text-sm ${tones[tone]}`}
+      className={`rounded-xl border px-4 py-3 text-sm ${tones[tone]}`}
     >
       {children}
     </p>

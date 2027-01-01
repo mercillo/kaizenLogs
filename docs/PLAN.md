@@ -26,7 +26,7 @@ A small daily journal inspired by _Chop Wood, Carry Water_: gratitude, reflectio
 ## Version 1 scope
 
 **In:** sign in (Google or email), write and edit any day's entry from the default modules, autosave, see past entries, goals, streaks, a welcome screen and choosing your own sections, **usernames, connections and a mood feed**, delete account, privacy page, sign out.
-**Out, for now:** user-made modules, sharing goals, encrypting journal content (decision 19), messaging, comments or likes, AI prompts, admin roles, export, dark mode.
+**Out, for now:** user-made modules, sharing goals, encrypting journal content (decision 19), messaging, comments or likes, AI prompts, admin roles, export.
 
 ### Pages
 
@@ -261,6 +261,7 @@ Paid plans, when they come:
 | 20 | ~~First sign-in~~ | **Decided (2026-12-30):** a welcome screen: name + username (skippable), then the default template or customize (sections on/off and order). No presets. Mood, quote and goals always show. Turning a section off hides it; nothing is deleted | |
 | 21 | ~~Changing your username~~ | **Decided (2026-12-30):** at most once every 30 days, enforced by the database (0006); the first change has no wait, for typos. Name any time. Only in Settings, not on `/friends` | |
 | 22 | ~~Friends see streaks~~ | **Decided (2026-12-30):** yes, on by default (accountability), shown from 2 days, off in Settings; only the number. Feed: a scrolling, newest-first feed of mood posts (one per friend per day, 7 days then "Show older"), labelled "Today · Dec 30" / "Yesterday · Dec 29" / "Sunday · Dec 28" (no time), streak by the name, a check-in nudge for hard moods from today or yesterday | |
+| 23 | ~~Look and feel~~ | **Decided (2027-01-01):** a premium redesign in the "Bold calm" direction: Space Grotesk headings, Inter body, warm surfaces, one orange accent (#C2410C light / #FF7A4D dark, both pass 4.5:1), a bold streak card with a week strip, mood emoji kept. Phones: bottom tab bar with icons. Wide screens: a pinned top bar (logo, nav, theme switch). Today on wide screens: journal column plus a side column with the streak, this month's goals and a friends preview. **Light / Dark** (sun and moon): follows the device until you pick one, then saved per device (localStorage), applied before first paint. Mockups: the "KaizenLogs redesign directions" design canvas | |
 | 17 | ~~Dev and prod databases~~ | **Decided (2026-12-28):** one Supabase project, since you're the only user. It's the real journal now. Dump before migrations that change existing data. **Add a separate dev project at launch (7.3)**, since friends will be using it and the check scripts shouldn't run beside their data | |
 | 18 | ~~Making money~~ | **Decided (2026-12-28):** paid plans, plus sponsors everyone sees the same way. Never sell or target ads on journal content or moods; any data sharing opt-in and aggregate only (see Later: making money) | |
 

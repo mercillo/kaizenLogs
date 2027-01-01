@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Icon } from "@/features/navigation/icons";
 import type { ChecklistData, ChecklistItem, checklist } from "./checklist";
 import { fieldStyles } from "./field-styles";
 import type { ChangeOptions } from "./shared";
@@ -44,21 +45,30 @@ export function ChecklistEditor({
     <div role="group" aria-labelledby={labelId} className="flex flex-col gap-3">
       {rows.map((row, i) => (
         <div key={i} className="flex items-center gap-3">
-          <input
-            type="checkbox"
-            aria-label={`Done: item ${i + 1}`}
-            checked={row.done}
-            onChange={(event) =>
-              updateRow(i, { done: event.target.checked }, { now: true })
-            }
-            className="size-6 shrink-0 accent-foreground"
-          />
+          {/* A round check: the real checkbox, restyled, with a tick on top. */}
+          <span className="relative grid size-6 shrink-0 place-items-center">
+            <input
+              type="checkbox"
+              aria-label={`Done: item ${i + 1}`}
+              checked={row.done}
+              onChange={(event) =>
+                updateRow(i, { done: event.target.checked }, { now: true })
+              }
+              className="peer size-6 cursor-pointer appearance-none rounded-full border-2 border-line bg-field transition-colors checked:border-accent checked:bg-accent"
+            />
+            <Icon
+              name="check"
+              size={14}
+              strokeWidth={2.8}
+              className="pointer-events-none absolute hidden text-accent-ink peer-checked:block"
+            />
+          </span>
           <input
             aria-label={`${definition.label}, item ${i + 1}`}
             value={row.text}
             maxLength={definition.maxLength}
             onChange={(event) => updateRow(i, { text: event.target.value })}
-            className={`h-12 ${fieldStyles} ${row.done ? "text-foreground/50 line-through" : ""}`}
+            className={`h-12 ${fieldStyles} ${row.done ? "text-muted line-through" : ""}`}
           />
         </div>
       ))}

@@ -9,11 +9,11 @@ export function SaveStatus({
   onRetry: () => void;
 }) {
   return (
-    <p aria-live="polite" className="shrink-0 text-sm text-foreground/60">
+    <p aria-live="polite" className="shrink-0 text-sm text-muted">
       {(status.kind === "pending" || status.kind === "saving") && "Saving…"}
       {status.kind === "saved" && "Saved ✓"}
       {status.kind === "error" && (
-        <span className="text-red-500">
+        <span className="text-danger">
           Couldn&apos;t save ·{" "}
           <button
             type="button"

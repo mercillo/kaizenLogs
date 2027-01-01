@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { buttonStyles } from "@/components/ui/button-styles";
+import { PageHeader, pillLinkStyles } from "@/components/ui/page-header";
 import { getUserId } from "@/features/auth/user";
 import {
   formatMonth,
@@ -13,6 +14,7 @@ import {
 import { getWrittenDays } from "@/features/entries/queries";
 import { currentStreak, monthProgress } from "@/features/history/stats";
 import { MonthCalendar } from "@/features/history/components/month-calendar";
+import { Icon } from "@/features/navigation/icons";
 import { getMoodsBetween } from "@/features/moods/queries";
 import { getMySettings } from "@/features/settings/queries";
 import { createClient } from "@/lib/supabase/server";
@@ -22,9 +24,7 @@ export const metadata: Metadata = { title: "History" };
 export default function HistoryPage({ searchParams }: PageProps<"/history">) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
-      <Suspense
-        fallback={<p className="text-foreground/70">Loading your history…</p>}
-      >
+      <Suspense fallback={<p className="text-muted">Loading your history…</p>}>
         {searchParams.then(({ month }) => (
           <History month={typeof month === "string" ? month : undefined} />
         ))}
@@ -36,7 +36,7 @@ export default function HistoryPage({ searchParams }: PageProps<"/history">) {
 async function History({ month: requested }: { month?: string }) {
   const [userId, settings] = await Promise.all([getUserId(), getMySettings()]);
   if (!userId || !settings) {
-    return <p className="text-foreground/70">Setting up your journal…</p>;
+    return <p className="text-muted">Setting up your journal…</p>;
   }
 
   const today = todayIn(settings.timeZone);
@@ -61,12 +61,9 @@ async function History({ month: requested }: { month?: string }) {
 
   return (
     <>
-      <header className="flex flex-col gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-          {formatMonth(month)}
-        </h1>
+      <PageHeader eyebrow="History" title={formatMonth(month)}>
         <MonthNav month={month} firstMonth={firstMonth} thisMonth={thisMonth} />
-      </header>
+      </PageHeader>
 
       <Stats
         streak={streak}
@@ -84,13 +81,13 @@ async function History({ month: requested }: { month?: string }) {
       />
 
       {progress.done === 0 && (
-        <p className="text-foreground/70">
+        <p className="text-muted">
           {month === thisMonth ? (
             <>
               Nothing written this month yet.{" "}
               <Link
                 href="/today"
-                className="font-medium underline underline-offset-4"
+                className="font-semibold text-accent underline-offset-4 hover:underline"
               >
                 Start with today
               </Link>
@@ -124,21 +121,24 @@ function Stats({
         : "Write anything today to keep it going.";
   return (
     <dl className="grid grid-cols-2 gap-3">
-      <div className="flex flex-col gap-1 rounded-2xl border border-foreground/10 bg-foreground/[0.02] p-4">
-        <dt className="text-sm text-foreground/60">Current streak</dt>
-        <dd className="text-2xl font-semibold">
+      <div className="flex flex-col gap-1 rounded-2xl bg-accent p-4 text-accent-ink sm:p-5">
+        <dt className="flex items-center gap-1.5 text-sm font-semibold">
+          <Icon name="flame" size={16} />
+          Current streak
+        </dt>
+        <dd className="font-display text-3xl font-bold sm:text-4xl">
           {streak} {streak === 1 ? "day" : "days"}
         </dd>
-        <dd className="text-xs text-foreground/60">{hint}</dd>
+        <dd className="text-xs opacity-85">{hint}</dd>
       </div>
-      <div className="flex flex-col gap-1 rounded-2xl border border-foreground/10 bg-foreground/[0.02] p-4">
-        <dt className="text-sm text-foreground/60">
+      <div className="flex flex-col gap-1 rounded-2xl bg-card p-4 sm:p-5">
+        <dt className="text-sm font-semibold text-muted">
           {isThisMonth ? "This month" : "That month"}
         </dt>
-        <dd className="text-2xl font-semibold">
+        <dd className="font-display text-3xl font-bold sm:text-4xl">
           {progress.done}/{progress.possible}
         </dd>
-        <dd className="text-xs text-foreground/60">
+        <dd className="text-xs text-muted">
           {isThisMonth ? "days so far" : "days written"}
         </dd>
       </div>
@@ -156,32 +156,23 @@ function MonthNav({
   thisMonth: string;
 }) {
   if (month === firstMonth && month === thisMonth) return null;
-  const linkStyles = "text-sm font-medium underline underline-offset-4";
-  const spacer = <span aria-hidden="true" className="w-28" />;
   return (
-    <nav
-      aria-label="Months"
-      className="flex items-center justify-between gap-3"
-    >
-      {month > firstMonth ? (
+    <nav aria-label="Months" className="flex flex-wrap items-center gap-2">
+      {month > firstMonth && (
         <Link
           href={`/history?month=${shiftMonth(month, -1)}`}
-          className={linkStyles}
+          className={pillLinkStyles}
         >
           ← Previous month
         </Link>
-      ) : (
-        spacer
       )}
-      {month < thisMonth ? (
+      {month < thisMonth && (
         <Link
           href={`/history?month=${shiftMonth(month, 1)}`}
-          className={linkStyles}
+          className={pillLinkStyles}
         >
           Next month →
         </Link>
-      ) : (
-        spacer
       )}
     </nav>
   );
@@ -190,10 +181,10 @@ function MonthNav({
 function CantOpenMonth() {
   return (
     <div className="flex flex-col items-start gap-4">
-      <h1 className="text-2xl font-semibold tracking-tight">
+      <h1 className="text-3xl font-bold tracking-tight">
         Can&apos;t open this month
       </h1>
-      <p className="text-foreground/70">
+      <p className="text-muted">
         Your history goes from the month you joined up to this month.
       </p>
       <Link href="/history" className={buttonStyles("primary")}>

@@ -43,7 +43,7 @@ export function SectionsEditor({
           return (
             <li
               key={row.type}
-              className="flex items-center gap-3 rounded-lg border border-foreground/10 px-3 py-2"
+              className="flex items-center gap-3 rounded-xl border border-line bg-field px-3 py-2"
             >
               <input
                 id={checkboxId}
@@ -58,11 +58,11 @@ export function SectionsEditor({
                     ),
                   )
                 }
-                className="size-5 cursor-pointer accent-foreground"
+                className="size-5 cursor-pointer accent-accent"
               />
               <label
                 htmlFor={checkboxId}
-                className={`flex-1 cursor-pointer ${row.on ? "" : "text-foreground/50"}`}
+                className={`flex-1 cursor-pointer ${row.on ? "" : "text-muted"}`}
               >
                 {label}
               </label>
@@ -71,7 +71,7 @@ export function SectionsEditor({
                 onClick={() => move(index, -1)}
                 disabled={index === 0}
                 aria-label={`Move ${label} up`}
-                className="size-9 cursor-pointer rounded-md hover:bg-foreground/5 disabled:cursor-default disabled:opacity-30"
+                className="size-9 cursor-pointer rounded-md hover:bg-accent-soft disabled:cursor-default disabled:opacity-30"
               >
                 ↑
               </button>
@@ -80,7 +80,7 @@ export function SectionsEditor({
                 onClick={() => move(index, 1)}
                 disabled={index === rows.length - 1}
                 aria-label={`Move ${label} down`}
-                className="size-9 cursor-pointer rounded-md hover:bg-foreground/5 disabled:cursor-default disabled:opacity-30"
+                className="size-9 cursor-pointer rounded-md hover:bg-accent-soft disabled:cursor-default disabled:opacity-30"
               >
                 ↓
               </button>
@@ -89,7 +89,7 @@ export function SectionsEditor({
         })}
       </ol>
 
-      <p className="text-sm text-foreground/60">
+      <p className="text-sm text-muted">
         Turning a section off only hides it. Anything you wrote in it stays, and
         comes back if you turn it on again. Mood, the quote and your goals
         always show.

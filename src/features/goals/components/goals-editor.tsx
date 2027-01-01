@@ -21,7 +21,7 @@ type Props = {
 };
 
 const smallButton =
-  "flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-foreground/15 text-sm hover:bg-foreground/5 disabled:cursor-not-allowed disabled:opacity-40";
+  "flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line text-sm hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-40";
 
 // A list of goals: what, its status, an optional due date. Rows can be
 // moved and removed. Typing saves after a pause; everything else at once.
@@ -51,9 +51,7 @@ export function GoalsEditor({
 
   return (
     <div role="group" aria-labelledby={labelId} className="flex flex-col gap-4">
-      {rows.length === 0 && (
-        <p className="text-sm text-foreground/60">No goals yet.</p>
-      )}
+      {rows.length === 0 && <p className="text-sm text-muted">No goals yet.</p>}
       <ol className="flex flex-col gap-4">
         {rows.map((goal, i) => {
           const n = i + 1;
@@ -66,7 +64,7 @@ export function GoalsEditor({
                 maxLength={definition.maxLength}
                 placeholder="What do you want to achieve?"
                 onChange={(e) => patch(goal.id, { text: e.target.value })}
-                className={`h-12 ${fieldStyles} ${goal.status === "dropped" ? "text-foreground/50 line-through" : ""}`}
+                className={`h-12 ${fieldStyles} ${goal.status === "dropped" ? "text-muted line-through" : ""}`}
               />
               <div className="flex flex-wrap items-center gap-2">
                 <select
@@ -79,7 +77,7 @@ export function GoalsEditor({
                       { now: true },
                     )
                   }
-                  className="h-10 rounded-lg border border-foreground/20 bg-transparent px-2 text-sm"
+                  className="h-10 rounded-lg border border-line bg-field px-2 text-sm"
                 >
                   {GOAL_STATUSES.map((status) => (
                     <option key={status} value={status}>
@@ -98,10 +96,10 @@ export function GoalsEditor({
                       { now: true },
                     )
                   }
-                  className="h-10 rounded-lg border border-foreground/20 bg-transparent px-2 text-sm"
+                  className="h-10 rounded-lg border border-line bg-field px-2 text-sm"
                 />
                 {goal.due && !finished && (
-                  <span className="text-xs text-foreground/60">
+                  <span className="text-xs text-muted">
                     {dueLabel(today, goal.due)}
                   </span>
                 )}
@@ -157,7 +155,7 @@ export function GoalsEditor({
               },
             ])
           }
-          className="cursor-pointer self-start text-sm font-medium underline underline-offset-4"
+          className="cursor-pointer self-start text-sm font-semibold text-accent underline-offset-4 hover:underline"
         >
           + Add a goal
         </button>

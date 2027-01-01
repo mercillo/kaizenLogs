@@ -59,7 +59,6 @@ export function ProfileForm({
           `Friends add you by typing it exactly. ${USERNAME_MIN}–${USERNAME_MAX} letters, numbers or _.`
         }
         readOnly={usernameLocked}
-        className={usernameLocked ? "bg-foreground/5 text-foreground/60" : ""}
         aria-readonly={usernameLocked || undefined}
         defaultValue={values?.username}
         error={errors?.username}

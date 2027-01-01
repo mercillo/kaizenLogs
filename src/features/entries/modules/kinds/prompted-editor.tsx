@@ -53,7 +53,7 @@ export function PromptedEditor({
             {value.prompt}
           </p>
           {source && (
-            <p className="text-xs text-foreground/60">
+            <p className="text-xs text-muted">
               Idea from <cite>{source.title}</cite> by {source.author}
             </p>
           )}
@@ -78,7 +78,7 @@ export function PromptedEditor({
         <button
           type="button"
           onClick={swapPrompt}
-          className="cursor-pointer self-start text-sm font-medium underline underline-offset-4"
+          className="cursor-pointer self-start text-sm font-semibold text-accent underline-offset-4 hover:underline"
         >
           Different prompt
         </button>

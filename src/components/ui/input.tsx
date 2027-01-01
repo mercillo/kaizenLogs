@@ -33,16 +33,16 @@ export function Input({
         aria-describedby={
           [hintId, errorId].filter(Boolean).join(" ") || undefined
         }
-        className={`h-12 rounded-lg border border-foreground/20 bg-transparent px-4 text-base outline-offset-2 focus-visible:outline-2 aria-invalid:border-red-500 ${className}`.trim()}
+        className={`h-12 rounded-xl border border-line bg-field px-4 text-base aria-invalid:border-danger read-only:bg-card read-only:text-muted ${className}`.trim()}
         {...props}
       />
       {hint && !error && (
-        <p id={hintId} className="text-sm text-foreground/60">
+        <p id={hintId} className="text-sm text-muted">
           {hint}
         </p>
       )}
       {error && (
-        <p id={errorId} className="text-sm text-red-500">
+        <p id={errorId} className="text-sm text-danger">
           {error}
         </p>
       )}

@@ -43,7 +43,7 @@ export function EmailSignInForm({ next }: { next?: string }) {
         />
         <Link
           href="/forgot-password"
-          className="self-end text-sm text-foreground/70 underline underline-offset-4"
+          className="self-end text-sm text-muted underline underline-offset-4"
         >
           Forgot password?
         </Link>

@@ -10,21 +10,24 @@ import {
   USERNAME_CHANGE_DAYS,
   nextUsernameChange,
 } from "@/features/profiles/username";
+import { DeleteAccount } from "@/features/settings/components/delete-account";
 import { FriendSettings } from "@/features/settings/components/friend-settings";
+import { TimeZoneSettings } from "@/features/settings/components/time-zone-settings";
+import { ThemeSwitch } from "@/features/theme/theme-switch";
 import { getMySettings } from "@/features/settings/queries";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Settings" };
 
-// Your profile, which sections your day shows, and your account. Time zone,
-// mood sharing and deleting your account come in Phase 6.3 and 7.1.
+// Your profile, what friends see, your day (sections and time zone), and
+// your account.
 export default function SettingsPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
-      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+      <h1 className="text-4xl leading-none font-bold tracking-tight sm:text-5xl">
         Settings
       </h1>
-      <Suspense fallback={<p className="text-foreground/70">Loading…</p>}>
+      <Suspense fallback={<p className="text-muted">Loading…</p>}>
         <Settings />
       </Suspense>
     </main>
@@ -60,7 +63,7 @@ async function Settings() {
             Profile
           </h2>
         </CardHeader>
-        <p className="text-sm text-foreground/70">
+        <p className="text-sm text-muted">
           What friends see. Your name can change any time; your username once
           every {USERNAME_CHANGE_DAYS} days, so friends can rely on it.
         </p>
@@ -92,6 +95,19 @@ async function Settings() {
         />
       </Card>
 
+      <Card aria-labelledby="settings-appearance">
+        <CardHeader>
+          <h2 id="settings-appearance" className="text-lg font-semibold">
+            Appearance
+          </h2>
+        </CardHeader>
+        <ThemeSwitch />
+        <p className="text-sm text-muted">
+          Follows your phone or computer until you pick one. Your choice is
+          saved on this device.
+        </p>
+      </Card>
+
       <Card aria-labelledby="settings-day">
         <CardHeader>
           <h2 id="settings-day" className="text-lg font-semibold">
@@ -99,7 +115,7 @@ async function Settings() {
           </h2>
           <Link
             href="/settings/sections"
-            className="text-sm font-medium underline underline-offset-4"
+            className="text-sm font-semibold text-accent underline-offset-4 hover:underline"
           >
             Customize
           </Link>
@@ -109,6 +125,10 @@ async function Settings() {
             <li key={type}>{modules[type].label}</li>
           ))}
         </ol>
+        <TimeZoneSettings
+          initial={settings.timeZone}
+          zones={Intl.supportedValuesOf("timeZone")}
+        />
       </Card>
 
       <Card aria-labelledby="settings-account">
@@ -118,11 +138,18 @@ async function Settings() {
           </h2>
         </CardHeader>
         {email && (
-          <p className="text-sm text-foreground/70">
+          <p className="text-sm text-muted">
             Signed in as <strong className="text-foreground">{email}</strong>
           </p>
         )}
         <SignOutButton />
+        <Link
+          href="/privacy"
+          className="self-start text-sm underline underline-offset-4"
+        >
+          How your data is handled (Privacy)
+        </Link>
+        <DeleteAccount />
       </Card>
     </>
   );
