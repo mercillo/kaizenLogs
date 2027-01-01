@@ -1,40 +1,47 @@
-// Light, Dark, or "system" (follow the device). Saved per device in
-// localStorage, so it needs no account and no server round trip.
-export type ThemeChoice = "light" | "dark" | "system";
+// Light or Dark. Until someone picks one, the device's setting decides.
+// Saved per device in localStorage, so it needs no account and no server
+// round trip.
+export type Theme = "light" | "dark";
 export const THEME_KEY = "theme";
 
 // Runs in <head> before the first paint: applies a saved Light or Dark so
-// the page never flashes the other one. "system" needs nothing: the CSS
-// follows prefers-color-scheme when data-theme is absent.
+// the page never flashes the other one. With nothing saved it does
+// nothing: the CSS follows prefers-color-scheme when data-theme is absent.
 export const themeScript = `(function(){try{var t=localStorage.getItem("${THEME_KEY}");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})()`;
 
-export function readTheme(): ThemeChoice {
+const DARK_QUERY = "(prefers-color-scheme: dark)";
+
+// The theme on screen: the saved choice, else the device's setting.
+export function readTheme(): Theme {
   try {
     const t = localStorage.getItem(THEME_KEY);
-    return t === "light" || t === "dark" ? t : "system";
+    if (t === "light" || t === "dark") return t;
   } catch {
-    return "system";
+    // No storage: fall through to the device's setting.
   }
+  return window.matchMedia(DARK_QUERY).matches ? "dark" : "light";
 }
 
 const listeners = new Set<() => void>();
 
-export function setTheme(choice: ThemeChoice) {
-  const root = document.documentElement;
+export function setTheme(theme: Theme) {
   try {
-    if (choice === "system") localStorage.removeItem(THEME_KEY);
-    else localStorage.setItem(THEME_KEY, choice);
+    localStorage.setItem(THEME_KEY, theme);
   } catch {
     // Private mode etc.: still switch for this visit.
   }
-  if (choice === "system") root.removeAttribute("data-theme");
-  else root.setAttribute("data-theme", choice);
+  document.documentElement.setAttribute("data-theme", theme);
   listeners.forEach((listener) => listener());
 }
 
+// Calls back when the theme is picked here, or when the device's setting
+// changes (which matters only until someone picks).
 export function subscribeTheme(listener: () => void) {
   listeners.add(listener);
+  const media = window.matchMedia(DARK_QUERY);
+  media.addEventListener("change", listener);
   return () => {
     listeners.delete(listener);
+    media.removeEventListener("change", listener);
   };
 }

@@ -15,7 +15,8 @@ type Props = {
   sharing: "ask" | "always";
 };
 
-const link = "cursor-pointer text-sm font-medium underline underline-offset-4";
+const link =
+  "cursor-pointer text-sm font-semibold text-accent underline-offset-4 hover:underline";
 
 // "How are you feeling?" Tap a mood to save it; tap it again to clear it.
 // Then share it with friends or keep it to yourself, for this day only.
@@ -64,7 +65,7 @@ export function MoodPicker({ date, initial, sharing }: Props) {
       <div
         role="group"
         aria-labelledby={headingId}
-        className="grid grid-cols-4 gap-2"
+        className="grid grid-cols-4 gap-2 md:grid-cols-8"
       >
         {MOODS.map((mood) => {
           const isSelected = value.mood === mood.id;
@@ -74,10 +75,10 @@ export function MoodPicker({ date, initial, sharing }: Props) {
               type="button"
               aria-pressed={isSelected}
               onClick={() => pick(mood.id)}
-              className={`flex cursor-pointer flex-col items-center gap-1 rounded-xl border px-1 py-2 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${
+              className={`flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-xs font-medium transition-colors ${
                 isSelected
-                  ? "border-foreground bg-foreground text-background"
-                  : "border-foreground/15 hover:bg-foreground/5"
+                  ? "border-accent bg-accent text-accent-ink"
+                  : "border-line bg-field hover:border-muted"
               }`}
             >
               <span aria-hidden="true" className="text-2xl leading-none">
@@ -91,21 +92,21 @@ export function MoodPicker({ date, initial, sharing }: Props) {
 
       {value.mood !== null &&
         (!answered && !value.shared ? (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-foreground/5 px-3 py-2">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-accent-soft px-3 py-2">
             <span className="text-sm">Share with friends?</span>
             <button type="button" className={link} onClick={() => share(true)}>
               Share
             </button>
             <button
               type="button"
-              className={`${link} text-foreground/70`}
+              className={`${link} text-muted`}
               onClick={() => share(false)}
             >
               Not today
             </button>
           </div>
         ) : (
-          <p className="flex flex-wrap items-center gap-x-3 text-sm text-foreground/70">
+          <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted">
             {value.shared ? "Shared with friends" : "Only you can see this"}
             <button
               type="button"

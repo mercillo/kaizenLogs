@@ -23,10 +23,10 @@ export function ErrorView({
 
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-6 px-6 py-16">
-      <h1 className="text-3xl font-semibold tracking-tight">
+      <h1 className="text-3xl font-bold tracking-tight">
         Something went wrong
       </h1>
-      <p className="text-foreground/70">
+      <p className="text-muted">
         This page couldn&apos;t load. Anything that showed &ldquo;Saved&rdquo;
         is safe. Try again, or come back in a minute.
       </p>
@@ -34,14 +34,12 @@ export function ErrorView({
         <Button onClick={() => retry()}>Try again</Button>
         <Link
           href="/"
-          className="text-sm font-medium underline underline-offset-4"
+          className="text-sm font-semibold text-accent underline-offset-4 hover:underline"
         >
           Go to KaizenLogs
         </Link>
       </div>
-      {digest && (
-        <p className="text-xs text-foreground/60">Error id: {digest}</p>
-      )}
+      {digest && <p className="text-xs text-muted">Error id: {digest}</p>}
     </main>
   );
 }

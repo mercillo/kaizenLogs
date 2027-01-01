@@ -42,7 +42,7 @@ export function TimeZoneSettings({
         id={`${id}-zone`}
         value={zone}
         onChange={(event) => update(event.target.value)}
-        className="h-12 w-full rounded-lg border border-foreground/20 bg-background px-3 text-base"
+        className="h-12 w-full rounded-xl border border-line bg-field px-3 text-base"
       >
         {options.map((option) => (
           <option key={option} value={option}>
@@ -54,16 +54,16 @@ export function TimeZoneSettings({
         <button
           type="button"
           onClick={() => update(device)}
-          className="cursor-pointer self-start text-left text-sm font-medium underline underline-offset-4"
+          className="cursor-pointer self-start text-left text-sm font-semibold text-accent underline-offset-4 hover:underline"
         >
           Use this device&apos;s time zone ({readable(device)})
         </button>
       )}
-      <p className="text-sm text-foreground/60">
+      <p className="text-sm text-muted">
         Decides when a new day starts in your journal. Days you&apos;ve already
         written stay as they are.
       </p>
-      <p aria-live="polite" className="min-h-5 text-sm text-foreground/60">
+      <p aria-live="polite" className="min-h-5 text-sm text-muted">
         {pending
           ? "Saving…"
           : result?.ok

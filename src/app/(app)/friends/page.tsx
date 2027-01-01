@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Card, CardHeader } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { AddFriendForm } from "@/features/friends/components/add-friend-form";
 import { ConnectionRow } from "@/features/friends/components/connection-row";
 import { FriendFeedList } from "@/features/friends/components/friend-feed";
@@ -23,10 +24,11 @@ export const metadata: Metadata = { title: "Friends" };
 export default function FriendsPage({ searchParams }: PageProps<"/friends">) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
-      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-        Friends
-      </h1>
-      <Suspense fallback={<p className="text-foreground/70">Loading…</p>}>
+      <PageHeader
+        title="Friends"
+        description="See how your friends are feeling, and cheer each other on."
+      />
+      <Suspense fallback={<p className="text-muted">Loading…</p>}>
         {searchParams.then(({ weeks }) => (
           <Friends weeks={parseWeeks(weeks)} />
         ))}
@@ -47,7 +49,7 @@ async function Friends({ weeks }: { weeks: number }) {
             Pick a username
           </h2>
         </CardHeader>
-        <p className="text-sm text-foreground/70">
+        <p className="text-sm text-muted">
           Friends add you by your exact username. Nobody can search for you or
           see a list of users. Friends only ever see your name and the moods you
           choose to share, never your journal.
@@ -76,7 +78,7 @@ async function Friends({ weeks }: { weeks: number }) {
 
   return (
     <>
-      <p className="text-sm text-foreground/70">
+      <p className="text-sm text-muted">
         You&apos;re{" "}
         <strong className="text-foreground">@{profile.username}</strong>.
         Friends add you by typing it exactly. Change it in{" "}
@@ -168,9 +170,9 @@ function PeopleCard({
           {title}
         </h2>
       </CardHeader>
-      {note && <p className="text-sm text-foreground/70">{note}</p>}
+      {note && <p className="text-sm text-muted">{note}</p>}
       {people.length > 0 && (
-        <ul className="divide-y divide-foreground/10">
+        <ul className="divide-y divide-line">
           {people.map((connection) => (
             <ConnectionRow
               key={connection.id}

@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Today" };
 export default function TodayPage() {
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6 sm:px-6 sm:py-10">
-      <Suspense fallback={<p className="text-foreground/70">Opening today…</p>}>
+      <Suspense fallback={<p className="text-muted">Opening today…</p>}>
         <GoToToday />
       </Suspense>
     </main>
@@ -21,7 +21,7 @@ async function GoToToday() {
   const settings = await getMySettings();
   // On a first visit, the layout saves the time zone and refreshes this page.
   if (!settings) {
-    return <p className="text-foreground/70">Setting up your journal…</p>;
+    return <p className="text-muted">Setting up your journal…</p>;
   }
   redirect(`/day/${todayIn(settings.timeZone)}`);
 }

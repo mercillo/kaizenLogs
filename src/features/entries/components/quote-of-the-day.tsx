@@ -5,12 +5,12 @@ import { quoteForDate } from "@/features/entries/quotes/quotes";
 export function QuoteOfTheDay({ date }: { date: string }) {
   const { text, author, book } = quoteForDate(date);
   return (
-    <figure className="flex flex-col gap-2 border-l-2 border-foreground/20 pl-4">
-      <blockquote className="text-base italic text-foreground/85">
+    <figure className="flex flex-col gap-3 rounded-2xl bg-card p-5 sm:p-6">
+      <blockquote className="font-display text-lg leading-snug font-medium tracking-tight sm:text-xl">
         <p>“{text}”</p>
       </blockquote>
-      <figcaption className="text-sm text-foreground/60">
-        — {author}
+      <figcaption className="text-sm text-muted">
+        {author}
         {book && (
           <>
             , {book.by ? "in " : ""}

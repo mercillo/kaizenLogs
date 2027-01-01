@@ -6,7 +6,7 @@ import type { Connection } from "../queries";
 import { Streak } from "./streak";
 
 const link =
-  "cursor-pointer text-sm font-medium underline underline-offset-4 disabled:cursor-default disabled:opacity-50";
+  "cursor-pointer text-sm font-semibold text-accent underline-offset-4 hover:underline disabled:cursor-default disabled:opacity-50";
 
 // One person in a list, with what you can do: accept or decline a request
 // to you, cancel one you sent, or remove a friend (asks first).
@@ -29,7 +29,7 @@ export function ConnectionRow({
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
       <span className="min-w-0">
         <span className="font-medium">{person.displayName}</span>{" "}
-        <span className="text-sm text-foreground/60">@{person.username}</span>
+        <span className="text-sm text-muted">@{person.username}</span>
         <Streak days={streak} />
       </span>
       <span className="flex items-center gap-4">
@@ -66,7 +66,7 @@ export function ConnectionRow({
         {kind === "friend" &&
           (confirming ? (
             <>
-              <span className="text-sm text-foreground/70">
+              <span className="text-sm text-muted">
                 Remove {person.displayName}?
               </span>
               <button
@@ -89,7 +89,7 @@ export function ConnectionRow({
           ) : (
             <button
               type="button"
-              className={`${link} text-foreground/60`}
+              className={`${link} text-muted`}
               onClick={() => setConfirming(true)}
             >
               Remove friend

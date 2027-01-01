@@ -12,19 +12,19 @@ export default function SectionsPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+        <h1 className="text-4xl leading-none font-bold tracking-tight sm:text-5xl">
           Customize your day
         </h1>
-        <p className="text-foreground/70">
+        <p className="text-muted">
           Which sections your journal shows each day, and in what order.
         </p>
       </header>
-      <Suspense fallback={<p className="text-foreground/70">Loading…</p>}>
+      <Suspense fallback={<p className="text-muted">Loading…</p>}>
         <Sections />
       </Suspense>
       <Link
         href="/settings"
-        className="self-start text-sm font-medium underline underline-offset-4"
+        className="self-start text-sm font-semibold text-accent underline-offset-4 hover:underline"
       >
         ← Settings
       </Link>

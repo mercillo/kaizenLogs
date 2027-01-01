@@ -415,10 +415,14 @@ Three checkpoints; each page checked at 320px and 1280px, in light and dark.
   - [x] Autosave, mood sharing and goals still work exactly as before
 
 **7.2b-3 Everything else**
-- Build: Goals, History, Friends (feed posts), Settings, welcome, sign-in / sign-up, landing, privacy, 404 and error pages in the new style.
+- Build: Goals, History, Friends (feed posts), Settings, welcome, sign-in / sign-up, privacy, 404 and error pages in the new style, with a shared page header (small label + big title) and back/next pill links. Today's review cards become one "Time to review" card, with a tab per period (shortest first).
+- Build: a real landing page for `kaizenlogs.com`: a modular journal for a clearer mind, better habits and getting 1% better every day. It has a preview of a day, the "37× in a year" kaizen idea, the sections you can pick, friends, privacy, and sign-up calls to action.
 - Validate:
-  - [ ] Every page at 320px and 1280px, both themes, keyboard only
-  - [ ] No page still uses the old black-and-white look
+  - [x] Every page at 320px and 1280px, in both themes, with no sideways scrolling and no console errors
+  - [ ] Keyboard only: tab through each page (the review tabs also move with the arrow keys)
+  - [x] No page still uses the old black-and-white look
+  - [x] Review card: writing in one tab, switching tabs and reloading keeps and saves it
+  - [ ] You: the landing page reads right, and the pages look right on your phone and laptop
 
 ### 7.3 Privacy page
 - Build: `/privacy` explains what's stored, what protects it and its honest limits (PLAN Privacy), what your friends can see (your username, display name and shared moods, nothing else), how to delete your account, and that journal content and moods are never sold or used for ads (PLAN decision 18). Linked from the landing page and settings.

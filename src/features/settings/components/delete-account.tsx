@@ -33,7 +33,7 @@ export function DeleteAccount() {
       className="flex flex-col gap-3 rounded-lg border border-danger/40 bg-danger/5 p-4"
     >
       <p className="text-sm font-medium">Delete your account?</p>
-      <p className="text-sm text-foreground/70">
+      <p className="text-sm text-muted">
         This deletes everything straight away: your journal, goals, moods,
         settings, profile and friendships. Friends simply stop seeing you. It
         can&apos;t be undone.
@@ -49,7 +49,7 @@ export function DeleteAccount() {
         autoComplete="off"
         autoCapitalize="none"
         spellCheck={false}
-        className="h-12 w-full rounded-lg border border-foreground/20 bg-background px-3 text-base"
+        className="h-12 w-full rounded-xl border border-line bg-field px-3 text-base"
       />
       {state.error && (
         <p role="alert" className="text-sm text-danger">
@@ -70,7 +70,7 @@ export function DeleteAccount() {
             setOpen(false);
             setTyped("");
           }}
-          className="cursor-pointer text-sm font-medium underline underline-offset-4"
+          className="cursor-pointer text-sm font-semibold text-accent underline-offset-4 hover:underline"
         >
           Keep my account
         </button>

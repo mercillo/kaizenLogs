@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardHeader } from "@/components/ui/card";
 import { DEFAULT_MODULES, modules } from "@/features/entries/modules/registry";
 import { ProfileForm } from "@/features/profiles/components/profile-form";
@@ -25,7 +26,7 @@ export const metadata: Metadata = { title: "Welcome" };
 export default function WelcomePage({ searchParams }: PageProps<"/welcome">) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
-      <Suspense fallback={<p className="text-foreground/70">Loading…</p>}>
+      <Suspense fallback={<p className="text-muted">Loading…</p>}>
         {searchParams.then(({ step }) => (
           <Welcome step={typeof step === "string" ? step : undefined} />
         ))}
@@ -47,14 +48,7 @@ async function Welcome({ step }: { step?: string }) {
 }
 
 function StepHeading({ step, title }: { step: number; title: string }) {
-  return (
-    <header className="flex flex-col gap-1">
-      <p className="text-sm text-foreground/60">Step {step} of 2</p>
-      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-        {title}
-      </h1>
-    </header>
-  );
+  return <PageHeader eyebrow={`Step ${step} of 2`} title={title} />;
 }
 
 async function ProfileStep() {
@@ -79,7 +73,7 @@ async function ProfileStep() {
             Your name and username
           </h2>
         </CardHeader>
-        <p className="text-sm text-foreground/70">
+        <p className="text-sm text-muted">
           Friends add you by your exact username, and see only your name and the
           moods you choose to share, never your journal. They also see your
           streak 🔥, to keep each other going; you can turn that off any time in
@@ -96,7 +90,7 @@ async function ProfileStep() {
       </Card>
       <Link
         href="/welcome?step=journal"
-        className="self-start text-sm font-medium underline underline-offset-4"
+        className="self-start text-sm font-semibold text-accent underline-offset-4 hover:underline"
       >
         Skip for now
       </Link>
@@ -127,13 +121,13 @@ function JournalStep() {
             Customize
           </h2>
         </CardHeader>
-        <p className="text-sm text-foreground/70">
+        <p className="text-sm text-muted">
           Pick only the sections you want, in your own order. You can change
           this any time.
         </p>
         <Link
           href="/welcome?step=customize"
-          className="self-start text-sm font-medium underline underline-offset-4"
+          className="self-start text-sm font-semibold text-accent underline-offset-4 hover:underline"
         >
           Choose my sections →
         </Link>
@@ -151,7 +145,7 @@ function CustomizeStep() {
       </Card>
       <Link
         href="/welcome?step=journal"
-        className="self-start text-sm font-medium underline underline-offset-4"
+        className="self-start text-sm font-semibold text-accent underline-offset-4 hover:underline"
       >
         ← Back
       </Link>

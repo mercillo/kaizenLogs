@@ -2,17 +2,17 @@
 
 import { useSyncExternalStore } from "react";
 import { Icon, type IconName } from "@/features/navigation/icons";
-import { readTheme, setTheme, subscribeTheme, type ThemeChoice } from "./theme";
+import { readTheme, setTheme, subscribeTheme, type Theme } from "./theme";
 
-const OPTIONS: { value: ThemeChoice; label: string; icon: IconName }[] = [
+const OPTIONS: { value: Theme; label: string; icon: IconName }[] = [
   { value: "light", label: "Light", icon: "sun" },
   { value: "dark", label: "Dark", icon: "moon" },
-  { value: "system", label: "Match my device", icon: "monitor" },
 ];
 
-// Light / Dark / Match my device. `compact` shows icons only (top bar);
-// otherwise icons with words (Settings). The server doesn't know the
-// choice, so nothing is marked until the browser reads it.
+// Light / Dark. The one on screen is marked: the device's setting until
+// someone taps one. `compact` shows icons only (top bar); otherwise icons
+// with words (Settings). The server can't know it, so nothing is marked
+// until the browser reads it.
 export function ThemeSwitch({ compact = false }: { compact?: boolean }) {
   const current = useSyncExternalStore(subscribeTheme, readTheme, () => null);
 
@@ -36,7 +36,7 @@ export function ThemeSwitch({ compact = false }: { compact?: boolean }) {
             className={`inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors ${compact ? "w-10 px-0" : "flex-1 sm:flex-none"} ${on ? "bg-background text-foreground shadow-sm" : "text-muted hover:text-foreground"}`}
           >
             <Icon name={icon} size={18} />
-            {!compact && <span>{value === "system" ? "Auto" : label}</span>}
+            {!compact && <span>{label}</span>}
           </button>
         );
       })}

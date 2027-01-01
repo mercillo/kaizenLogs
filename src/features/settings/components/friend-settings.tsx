@@ -42,12 +42,12 @@ export function FriendSettings({
               name={`${id}-mood-sharing`}
               checked={value.moodSharing === option}
               onChange={() => update({ ...value, moodSharing: option })}
-              className="size-5 cursor-pointer accent-foreground"
+              className="size-5 cursor-pointer accent-accent"
             />
             {label}
           </label>
         ))}
-        <p className="text-sm text-foreground/60">
+        <p className="text-sm text-muted">
           Either way, you can unshare any single day.
         </p>
       </fieldset>
@@ -59,18 +59,18 @@ export function FriendSettings({
           onChange={(event) =>
             update({ ...value, shareStreak: event.target.checked })
           }
-          className="mt-0.5 size-5 cursor-pointer accent-foreground"
+          className="mt-0.5 size-5 cursor-pointer accent-accent"
         />
         <span>
           <span className="font-medium">Show my streak to friends 🔥</span>
-          <span className="block text-foreground/60">
+          <span className="block text-muted">
             Friends see only the number of days in a row, from 2 days up. Never
             which days or what you wrote.
           </span>
         </span>
       </label>
 
-      <p aria-live="polite" className="min-h-5 text-sm text-foreground/60">
+      <p aria-live="polite" className="min-h-5 text-sm text-muted">
         {pending
           ? "Saving…"
           : result?.ok

@@ -33,7 +33,7 @@ export function Input({
         aria-describedby={
           [hintId, errorId].filter(Boolean).join(" ") || undefined
         }
-        className={`h-12 rounded-xl border border-line bg-field px-4 text-base aria-invalid:border-danger ${className}`.trim()}
+        className={`h-12 rounded-xl border border-line bg-field px-4 text-base aria-invalid:border-danger read-only:bg-card read-only:text-muted ${className}`.trim()}
         {...props}
       />
       {hint && !error && (

@@ -30,3 +30,26 @@ export function monthProgress(
     possible: open.length,
   };
 }
+
+export type StripDay = {
+  date: string;
+  initial: string; // "M", "T", …
+  counted: boolean;
+  isToday: boolean;
+};
+
+// The streak card's strip: the last 7 days, oldest first, ending today.
+export function lastSevenDays(counted: Set<string>, today: string): StripDay[] {
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = shiftDate(today, i - 6);
+    return {
+      date,
+      initial: new Intl.DateTimeFormat("en-US", {
+        timeZone: "UTC",
+        weekday: "narrow",
+      }).format(new Date(`${date}T12:00:00Z`)),
+      counted: counted.has(date),
+      isToday: date === today,
+    };
+  });
+}

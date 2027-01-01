@@ -31,7 +31,7 @@ export function LookingBack({ days }: { days: LookBackDay[] }) {
       </CardHeader>
 
       {shown.length === 0 && (
-        <p className="text-sm text-foreground/70">
+        <p className="text-sm text-muted">
           Write today&apos;s priorities or highlights, and in a week you&apos;ll
           see them here. A month, three months and a year from now too.
         </p>
@@ -45,14 +45,14 @@ export function LookingBack({ days }: { days: LookBackDay[] }) {
               className="self-start text-sm font-medium underline-offset-4 hover:underline"
             >
               {day.label}{" "}
-              <span className="font-normal text-foreground/60">
+              <span className="font-normal text-muted">
                 · {formatEntryDate(day.date)}
               </span>
             </Link>
 
             {day.priorities.length > 0 && (
               <div className="flex flex-col gap-1">
-                <h3 className="text-xs font-medium tracking-wide text-foreground/60 uppercase">
+                <h3 className="text-xs font-medium tracking-wide text-muted uppercase">
                   {modules.priority.label}
                 </h3>
                 <ul className="flex flex-col gap-1 text-sm">
@@ -60,9 +60,7 @@ export function LookingBack({ days }: { days: LookBackDay[] }) {
                     <li key={i} className="flex gap-2">
                       <span aria-hidden="true">{item.done ? "✓" : "○"}</span>
                       <span
-                        className={
-                          item.done ? "text-foreground/60 line-through" : ""
-                        }
+                        className={item.done ? "text-muted line-through" : ""}
                       >
                         <span className="sr-only">
                           {item.done ? "Done: " : "Not done: "}
@@ -77,7 +75,7 @@ export function LookingBack({ days }: { days: LookBackDay[] }) {
 
             {day.highlights.length > 0 && (
               <div className="flex flex-col gap-1">
-                <h3 className="text-xs font-medium tracking-wide text-foreground/60 uppercase">
+                <h3 className="text-xs font-medium tracking-wide text-muted uppercase">
                   {modules.highlights.label}
                 </h3>
                 <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">

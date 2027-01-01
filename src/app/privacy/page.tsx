@@ -18,12 +18,10 @@ export default function PrivacyPage() {
         ← KaizenLogs
       </Link>
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+        <h1 className="text-4xl leading-none font-bold tracking-tight sm:text-5xl">
           Privacy
         </h1>
-        <p className="text-sm text-foreground/60">
-          Last updated {PRIVACY_UPDATED}
-        </p>
+        <p className="text-sm text-muted">Last updated {PRIVACY_UPDATED}</p>
         <p className="text-foreground/80">
           KaizenLogs is a personal journal. The short version: what you write is
           yours. Only you can see it in the app, friends see only what you

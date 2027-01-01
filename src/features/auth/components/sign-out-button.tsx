@@ -14,7 +14,7 @@ export function SignOutButton({
       {plain ? (
         <button
           type="submit"
-          className={`cursor-pointer text-sm font-medium whitespace-nowrap text-foreground/70 underline-offset-4 hover:underline ${className}`.trim()}
+          className={`cursor-pointer text-sm font-medium whitespace-nowrap text-muted underline-offset-4 hover:underline ${className}`.trim()}
         >
           Sign out
         </button>

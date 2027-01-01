@@ -9,7 +9,7 @@ export function SaveStatus({
   onRetry: () => void;
 }) {
   return (
-    <p aria-live="polite" className="shrink-0 text-sm text-foreground/60">
+    <p aria-live="polite" className="shrink-0 text-sm text-muted">
       {(status.kind === "pending" || status.kind === "saving") && "Saving…"}
       {status.kind === "saved" && "Saved ✓"}
       {status.kind === "error" && (

@@ -13,8 +13,8 @@ type Props = {
 const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
 
 // A month grid. Days that count (you wrote anything, even just a mood) are
-// filled in, with your mood if you picked one. Days you can open are links; days before your journal began
-// or after today are greyed out.
+// filled in, with your mood if you picked one. Days you can open are links;
+// days before your journal began or after today are greyed out.
 export function MonthCalendar({
   month,
   today,
@@ -24,10 +24,10 @@ export function MonthCalendar({
 }: Props) {
   const days = calendarWeeks(month).flat();
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 rounded-2xl bg-card p-3 sm:p-5">
       <div
         aria-hidden="true"
-        className="grid grid-cols-7 text-center text-xs text-foreground/60"
+        className="grid grid-cols-7 text-center text-xs font-semibold text-muted"
       >
         {WEEKDAYS.map((day, i) => (
           <span key={i}>{day}</span>
@@ -70,10 +70,10 @@ function Day({
   const number = Number(date.slice(8));
   const emoji = MOODS.find((m) => m.id === mood)?.emoji;
   const base =
-    "flex aspect-square flex-col items-center justify-center gap-0.5 rounded-lg text-sm";
+    "flex aspect-square flex-col items-center justify-center gap-0.5 rounded-xl text-sm";
 
   if (!canOpen) {
-    return <span className={`${base} text-foreground/25`}>{number}</span>;
+    return <span className={`${base} text-muted/40`}>{number}</span>;
   }
 
   const label = [
@@ -91,9 +91,9 @@ function Day({
       aria-label={label}
       className={`${base} focus-visible:outline-2 focus-visible:outline-offset-2 ${
         isWritten
-          ? "bg-foreground font-semibold text-background hover:bg-foreground/85"
-          : "hover:bg-foreground/5"
-      } ${isToday ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : ""}`}
+          ? "bg-accent font-semibold text-accent-ink hover:brightness-110"
+          : "hover:bg-accent-soft"
+      } ${isToday ? "ring-2 ring-accent ring-offset-2 ring-offset-card" : ""}`}
     >
       <span aria-hidden="true">{number}</span>
       <span aria-hidden="true" className="h-4 text-xs leading-4">

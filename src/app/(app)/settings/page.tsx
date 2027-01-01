@@ -24,10 +24,10 @@ export const metadata: Metadata = { title: "Settings" };
 export default function SettingsPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
-      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+      <h1 className="text-4xl leading-none font-bold tracking-tight sm:text-5xl">
         Settings
       </h1>
-      <Suspense fallback={<p className="text-foreground/70">Loading…</p>}>
+      <Suspense fallback={<p className="text-muted">Loading…</p>}>
         <Settings />
       </Suspense>
     </main>
@@ -63,7 +63,7 @@ async function Settings() {
             Profile
           </h2>
         </CardHeader>
-        <p className="text-sm text-foreground/70">
+        <p className="text-sm text-muted">
           What friends see. Your name can change any time; your username once
           every {USERNAME_CHANGE_DAYS} days, so friends can rely on it.
         </p>
@@ -103,8 +103,8 @@ async function Settings() {
         </CardHeader>
         <ThemeSwitch />
         <p className="text-sm text-muted">
-          Saved on this device. Auto follows your phone or computer&apos;s light
-          and dark setting.
+          Follows your phone or computer until you pick one. Your choice is
+          saved on this device.
         </p>
       </Card>
 
@@ -115,7 +115,7 @@ async function Settings() {
           </h2>
           <Link
             href="/settings/sections"
-            className="text-sm font-medium underline underline-offset-4"
+            className="text-sm font-semibold text-accent underline-offset-4 hover:underline"
           >
             Customize
           </Link>
@@ -138,7 +138,7 @@ async function Settings() {
           </h2>
         </CardHeader>
         {email && (
-          <p className="text-sm text-foreground/70">
+          <p className="text-sm text-muted">
             Signed in as <strong className="text-foreground">{email}</strong>
           </p>
         )}
