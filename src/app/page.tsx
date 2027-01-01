@@ -10,28 +10,42 @@ export default function Home() {
           KaizenLogs
         </h1>
         <p className="text-lg text-foreground/70">
-          A small daily journal for gratitude and reflection. A few quiet
-          minutes each morning and evening, a little better every day.
+          A small daily journal. A few quiet minutes a day to set your
+          priorities, notice the good, and learn from the day. A little better
+          every day.
         </p>
       </header>
 
       <ul className="flex flex-col gap-3 text-foreground/80">
         <li>
-          Set the day&apos;s priorities and note what you&apos;re grateful for.
+          Write a few short sections each day, and choose which ones you want.
         </li>
-        <li>Look back on highlights and lessons each evening.</li>
-        <li>Made for your phone, and private to you.</li>
+        <li>
+          Set goals for the month, quarter and year, and keep your streak going.
+        </li>
+        <li>
+          Add friends to share how you&apos;re feeling and cheer each other on.
+          Your journal stays yours.
+        </li>
       </ul>
 
-      <Link
-        href="/login"
-        className={buttonStyles("primary", "w-full sm:w-auto sm:self-start")}
-      >
-        Sign in
-      </Link>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <Link
+          href="/login"
+          className={buttonStyles("primary", "w-full sm:w-auto")}
+        >
+          Sign in
+        </Link>
+        <Link
+          href="/signup"
+          className={buttonStyles("secondary", "w-full sm:w-auto")}
+        >
+          Create an account
+        </Link>
+      </div>
 
       <p className="text-sm text-foreground/60">
-        Only you can see your journal, and nothing is ever sold.{" "}
+        Nothing you write is ever sold or used for ads.{" "}
         <Link href="/privacy" className="underline underline-offset-4">
           Privacy
         </Link>

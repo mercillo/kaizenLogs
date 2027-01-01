@@ -118,7 +118,7 @@ export function MoodPicker({ date, initial, sharing }: Props) {
         ))}
 
       {status.kind === "error" && (
-        <p role="alert" className="text-sm text-red-500">
+        <p role="alert" className="text-sm text-danger">
           {status.message}
         </p>
       )}

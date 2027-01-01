@@ -109,7 +109,7 @@ export function PeriodCard({
               }}
             />
             {goalsSave.status.kind === "error" && (
-              <p role="alert" className="text-sm text-red-500">
+              <p role="alert" className="text-sm text-danger">
                 {goalsSave.status.message}
               </p>
             )}
@@ -135,7 +135,7 @@ export function PeriodCard({
               }}
             />
             {reviewSave.status.kind === "error" && (
-              <p role="alert" className="text-sm text-red-500">
+              <p role="alert" className="text-sm text-danger">
                 {reviewSave.status.message}
               </p>
             )}

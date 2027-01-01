@@ -54,7 +54,7 @@ export function TimeZoneSettings({
         <button
           type="button"
           onClick={() => update(device)}
-          className="cursor-pointer self-start text-sm font-medium underline underline-offset-4"
+          className="cursor-pointer self-start text-left text-sm font-medium underline underline-offset-4"
         >
           Use this device&apos;s time zone ({readable(device)})
         </button>

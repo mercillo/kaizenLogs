@@ -386,17 +386,39 @@ See *Connections & mood* in [PLAN.md](PLAN.md). Only mood is ever shared, never 
 ### 7.1 Settings + delete account
 - Build: add to `/settings` (from 6.1c): time zone and delete account (type "delete" to confirm); mood sharing arrives in 6.3. Deleting runs on the server with the service-role key, the only place it's used.
 - Validate:
-  - [ ] Changing the time zone changes what `/today` opens
-  - [ ] Deleting a test account leaves **zero rows** for it in every table, and in `auth.users`
-  - [ ] The deleted account can't sign in
-  - [ ] Other accounts are untouched
+  - [x] Changing the time zone changes what `/today` opens
+  - [x] Deleting a test account leaves **zero rows** for it in every table, and in `auth.users`
+  - [x] The deleted account can't sign in
+  - [x] Other accounts are untouched
 
 ### 7.2 Polish
 - Build: "page not found" and error pages; an app icon and web manifest so it can be added to the home screen and opens like an app; the landing page mentions friends and stops saying "private to you"; empty states (e.g. `/friends` with no friends yet); loading states; an accessibility pass (labels, focus, contrast, keyboard).
 - Validate:
-  - [ ] A bad URL shows the app's own "page not found"
+  - [x] A bad URL shows the app's own "page not found"
   - [ ] On your phone, "Add to Home Screen" gives the app icon, and it opens without the browser bar
   - [ ] Every page works at phone width, and with the keyboard only
+
+### 7.2b Redesign: "Bold calm" (PLAN decision 23)
+Three checkpoints; each page checked at 320px and 1280px, in light and dark.
+
+**7.2b-1 Foundations**
+- Build: colour tokens for light and dark (CSS variables; `data-theme` on `<html>` for an explicit choice, the device setting otherwise), Space Grotesk + Inter via `next/font`; the theme switch (Light / Dark / Match my device) in the top bar and Settings, applied by an inline script before first paint; top bar on wide screens, bottom tab bar on phones (active tab highlighted, safe-area aware); shared card, button, input and chip styles.
+- Validate:
+  - [x] Reloading in Dark never flashes light, and vice versa; "Match my device" follows the OS
+  - [x] Tab bar on phones, top bar from tablet width up; the current page is highlighted
+  - [x] Text passes 4.5:1 in both themes
+
+**7.2b-2 Today**
+- Build: weekday + big date, streak card with the week strip, quote card, emoji mood chips, sections as cards; on wide screens a side column with the streak, this month's goals and a friends preview (today's shared moods, links to `/friends`).
+- Validate:
+  - [ ] Matches the mockup at phone and desktop width, in both themes
+  - [ ] Autosave, mood sharing and goals still work exactly as before
+
+**7.2b-3 Everything else**
+- Build: Goals, History, Friends (feed posts), Settings, welcome, sign-in / sign-up, landing, privacy, 404 and error pages in the new style.
+- Validate:
+  - [ ] Every page at 320px and 1280px, both themes, keyboard only
+  - [ ] No page still uses the old black-and-white look
 
 ### 7.3 Privacy page
 - Build: `/privacy` explains what's stored, what protects it and its honest limits (PLAN Privacy), what your friends can see (your username, display name and shared moods, nothing else), how to delete your account, and that journal content and moods are never sold or used for ads (PLAN decision 18). Linked from the landing page and settings.

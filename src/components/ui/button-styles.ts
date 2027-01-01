@@ -1,10 +1,10 @@
 // Shared button styles. Use on <button> and on links that should look like buttons.
 const base =
-  "inline-flex h-12 cursor-pointer items-center justify-center gap-3 rounded-lg px-5 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl px-5 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60";
 
 const variants = {
-  primary: "bg-foreground text-background hover:bg-foreground/85",
-  secondary: "border border-foreground/20 hover:bg-foreground/5",
+  primary: "bg-accent text-accent-ink hover:brightness-110",
+  secondary: "border border-line bg-background hover:bg-card",
 };
 
 export type ButtonVariant = keyof typeof variants;

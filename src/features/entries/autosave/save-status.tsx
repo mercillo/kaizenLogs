@@ -13,7 +13,7 @@ export function SaveStatus({
       {(status.kind === "pending" || status.kind === "saving") && "Saving…"}
       {status.kind === "saved" && "Saved ✓"}
       {status.kind === "error" && (
-        <span className="text-red-500">
+        <span className="text-danger">
           Couldn&apos;t save ·{" "}
           <button
             type="button"

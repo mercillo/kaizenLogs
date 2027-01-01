@@ -116,3 +116,30 @@ export async function saveTimeZone(timeZone: unknown): Promise<SettingsResult> {
   revalidatePath("/", "layout");
   return { ok: true };
 }
+
+export type DeleteAccountState = { error?: string };
+
+// Deletes your account and everything in it (migration 0009: the database
+// deletes only the caller's own account; every table cascades). Then clears
+// the sign-in cookie and opens the sign-in page.
+export async function deleteAccount(
+  _prev: DeleteAccountState,
+  formData: FormData,
+): Promise<DeleteAccountState> {
+  const confirm = String(formData.get("confirm") ?? "")
+    .trim()
+    .toLowerCase();
+  if (confirm !== "delete") return { error: 'Type "delete" to confirm.' };
+  const userId = await getUserId();
+  if (!userId) return { error: SIGNED_OUT };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("delete_my_account", { confirm });
+  if (error) {
+    console.error(`deleteAccount failed: ${error.code}`);
+    return { error: "Couldn't delete your account. Try again." };
+  }
+  // The session is already gone on the server; this only clears cookies.
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/login?deleted=1");
+}

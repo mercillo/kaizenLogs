@@ -5,7 +5,7 @@ import type { ComponentProps } from "react";
 export function Card({ className = "", ...props }: ComponentProps<"section">) {
   return (
     <section
-      className={`flex flex-col gap-4 rounded-2xl border border-foreground/10 bg-foreground/[0.02] p-4 shadow-sm sm:p-5 ${className}`.trim()}
+      className={`flex flex-col gap-4 rounded-2xl bg-card p-5 sm:p-6 ${className}`.trim()}
       {...props}
     />
   );

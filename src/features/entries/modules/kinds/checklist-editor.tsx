@@ -58,7 +58,7 @@ export function ChecklistEditor({
             value={row.text}
             maxLength={definition.maxLength}
             onChange={(event) => updateRow(i, { text: event.target.value })}
-            className={`h-12 ${fieldStyles} ${row.done ? "text-foreground/50 line-through" : ""}`}
+            className={`h-12 ${fieldStyles} ${row.done ? "text-foreground/60 line-through" : ""}`}
           />
         </div>
       ))}

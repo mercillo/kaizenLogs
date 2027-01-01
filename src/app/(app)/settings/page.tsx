@@ -10,8 +10,10 @@ import {
   USERNAME_CHANGE_DAYS,
   nextUsernameChange,
 } from "@/features/profiles/username";
+import { DeleteAccount } from "@/features/settings/components/delete-account";
 import { FriendSettings } from "@/features/settings/components/friend-settings";
 import { TimeZoneSettings } from "@/features/settings/components/time-zone-settings";
+import { ThemeSwitch } from "@/features/theme/theme-switch";
 import { getMySettings } from "@/features/settings/queries";
 import { createClient } from "@/lib/supabase/server";
 
@@ -93,6 +95,19 @@ async function Settings() {
         />
       </Card>
 
+      <Card aria-labelledby="settings-appearance">
+        <CardHeader>
+          <h2 id="settings-appearance" className="text-lg font-semibold">
+            Appearance
+          </h2>
+        </CardHeader>
+        <ThemeSwitch />
+        <p className="text-sm text-muted">
+          Saved on this device. Auto follows your phone or computer&apos;s light
+          and dark setting.
+        </p>
+      </Card>
+
       <Card aria-labelledby="settings-day">
         <CardHeader>
           <h2 id="settings-day" className="text-lg font-semibold">
@@ -134,6 +149,7 @@ async function Settings() {
         >
           How your data is handled (Privacy)
         </Link>
+        <DeleteAccount />
       </Card>
     </>
   );

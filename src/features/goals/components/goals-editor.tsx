@@ -66,7 +66,7 @@ export function GoalsEditor({
                 maxLength={definition.maxLength}
                 placeholder="What do you want to achieve?"
                 onChange={(e) => patch(goal.id, { text: e.target.value })}
-                className={`h-12 ${fieldStyles} ${goal.status === "dropped" ? "text-foreground/50 line-through" : ""}`}
+                className={`h-12 ${fieldStyles} ${goal.status === "dropped" ? "text-foreground/60 line-through" : ""}`}
               />
               <div className="flex flex-wrap items-center gap-2">
                 <select

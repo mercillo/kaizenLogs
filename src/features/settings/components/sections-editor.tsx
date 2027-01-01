@@ -62,7 +62,7 @@ export function SectionsEditor({
               />
               <label
                 htmlFor={checkboxId}
-                className={`flex-1 cursor-pointer ${row.on ? "" : "text-foreground/50"}`}
+                className={`flex-1 cursor-pointer ${row.on ? "" : "text-foreground/60"}`}
               >
                 {label}
               </label>

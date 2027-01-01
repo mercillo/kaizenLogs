@@ -48,7 +48,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
 async function SignInOptions({
   searchParams,
 }: Pick<PageProps<"/login">, "searchParams">) {
-  const { next, error } = await searchParams;
+  const { next, error, deleted } = await searchParams;
   // Checked by safeNextPath on the server before it's used.
   const nextPath = typeof next === "string" ? next : undefined;
   const errorMessage =
@@ -59,6 +59,11 @@ async function SignInOptions({
   return (
     <div className="flex flex-col gap-6">
       {errorMessage && <Alert tone="error">{errorMessage}</Alert>}
+      {deleted === "1" && (
+        <Alert tone="success">
+          Your account and everything in it have been deleted.
+        </Alert>
+      )}
 
       <form action={signInWithGoogle}>
         {nextPath && <input type="hidden" name="next" value={nextPath} />}

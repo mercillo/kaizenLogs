@@ -49,7 +49,7 @@ export function SectionEditor({ date, type, initial }: Props) {
       </div>
 
       {status.kind === "error" && (
-        <p role="alert" className="text-sm text-red-500">
+        <p role="alert" className="text-sm text-danger">
           {status.message}
         </p>
       )}
