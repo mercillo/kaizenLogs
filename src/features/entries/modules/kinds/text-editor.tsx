@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { GrowingTextarea } from "@/components/ui/growing-textarea";
 import { fieldStyles } from "./field-styles";
 import type { ChangeOptions } from "./shared";
 import type { TextData, text } from "./text";
@@ -16,7 +17,7 @@ export function TextEditor({ definition, labelId, initial, onChange }: Props) {
   const [value, setValue] = useState(initial.text);
 
   return (
-    <textarea
+    <GrowingTextarea
       aria-labelledby={labelId}
       value={value}
       maxLength={definition.maxLength}
@@ -25,7 +26,7 @@ export function TextEditor({ definition, labelId, initial, onChange }: Props) {
         setValue(event.target.value);
         onChange({ text: event.target.value });
       }}
-      className={`${fieldStyles} resize-y py-3`}
+      className={`${fieldStyles} py-3 leading-6`}
     />
   );
 }

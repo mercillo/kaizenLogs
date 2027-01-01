@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { MOODS } from "@/features/moods/moods";
+import { describeFeeling, feelingWord } from "@/features/moods/moods";
 import { feedDayLabel, feelsVerb, suggestCheckIn } from "../feed";
 import type { FriendFeed } from "../queries";
 import { Streak } from "./streak";
@@ -31,8 +31,8 @@ export function FriendFeedList({
         <p className="text-sm text-muted">Nothing shared this week.</p>
       ) : (
         <ul className="divide-y divide-line">
-          {feed.posts.map(({ person, date, mood }) => {
-            const info = MOODS.find((m) => m.id === mood)!;
+          {feed.posts.map(({ person, date, feeling }) => {
+            const info = describeFeeling(feeling);
             return (
               <li
                 key={`${person.userId}:${date}`}
@@ -44,13 +44,13 @@ export function FriendFeedList({
                 <div className="min-w-0 flex-1">
                   <p>
                     <span className="font-medium">{person.displayName}</span>{" "}
-                    {feelsVerb(date, today)} {info.label.toLowerCase()}
+                    {feelsVerb(date, today)} {feelingWord(feeling)}
                     <Streak days={streaks.get(person.userId)} />
                   </p>
                   <p className="text-sm text-muted">
                     {feedDayLabel(date, today)}
                   </p>
-                  {suggestCheckIn(mood, date, today) && (
+                  {suggestCheckIn(feeling, date, today) && (
                     <p className="mt-1 text-sm text-muted">
                       Maybe check in on them?
                     </p>

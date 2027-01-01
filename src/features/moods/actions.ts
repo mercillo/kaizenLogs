@@ -12,7 +12,7 @@ import { validateMood } from "./validate-mood";
 // Returns an error instead of throwing, like saveBlock.
 export async function saveMood(
   date: unknown,
-  value: { mood: unknown; shared?: unknown },
+  value: { feeling: unknown; shared?: unknown },
 ): Promise<{ ok: true } | SaveError> {
   const userId = await getUserId();
   if (!userId) {
@@ -37,7 +37,7 @@ export async function saveMood(
       await createClient(),
       userId,
       checked.date,
-      checked.mood,
+      checked.feeling,
       checked.shared,
     );
   } catch (error) {

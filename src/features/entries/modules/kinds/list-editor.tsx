@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { GrowingTextarea } from "@/components/ui/growing-textarea";
 import { fieldStyles } from "./field-styles";
 import type { ChangeOptions } from "./shared";
 import type { ListData, list } from "./list";
@@ -30,13 +31,14 @@ export function ListEditor({ definition, labelId, initial, onChange }: Props) {
   return (
     <div role="group" aria-labelledby={labelId} className="flex flex-col gap-3">
       {rows.map((row, i) => (
-        <input
+        <GrowingTextarea
           key={i}
+          singleLine
           aria-label={`${definition.label}, item ${i + 1}`}
           value={row}
           maxLength={definition.maxLength}
           onChange={(event) => updateRow(i, event.target.value)}
-          className={`h-12 ${fieldStyles}`}
+          className={`${fieldStyles} py-3 leading-6`}
         />
       ))}
     </div>
