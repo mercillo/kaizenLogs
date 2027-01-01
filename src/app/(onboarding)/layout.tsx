@@ -6,7 +6,7 @@ export default function OnboardingLayout({ children }: LayoutProps<"/">) {
   return (
     <>
       <header className="border-b border-line">
-        <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-4 px-4 py-2 sm:px-6">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-2 sm:px-6 lg:px-12">
           <Logo href="/welcome" />
           <SignOutButton plain className="py-2" />
         </div>
