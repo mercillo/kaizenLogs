@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isMood, type MoodId } from "@/features/moods/moods";
+import type { Feeling } from "@/features/moods/moods";
+import { MOOD_COLUMNS, feelingFromRow } from "@/features/moods/queries";
 
 export type Person = { userId: string; username: string; displayName: string };
 export type Connection = { id: string; person: Person; since: string };
@@ -72,7 +73,7 @@ export async function getFriendsOverview(
   return overview;
 }
 
-export type FeedPost = { person: Person; date: string; mood: MoodId };
+export type FeedPost = { person: Person; date: string; feeling: Feeling };
 export type FriendFeed = { posts: FeedPost[]; hasOlder: boolean };
 
 // Moods your friends shared from `from` on, newest change first: one post
@@ -91,13 +92,21 @@ export async function getFriendFeed(
   const [recent, older] = await Promise.all([
     supabase
       .from("daily_moods")
-      .select("user_id, mood_date, mood")
+      .select(`user_id, mood_date, ${MOOD_COLUMNS}`)
       .in("user_id", ids)
       .eq("shared", true)
       .gte("mood_date", from)
       .order("updated_at", { ascending: false })
       .limit(500)
-      .returns<{ user_id: string; mood_date: string; mood: string }[]>(),
+      .returns<
+        {
+          user_id: string;
+          mood_date: string;
+          mood: string;
+          custom_label: string | null;
+          custom_emoji: string | null;
+        }[]
+      >(),
     // Only to know whether "Show older" would find anything.
     supabase
       .from("daily_moods")
@@ -113,8 +122,9 @@ export async function getFriendFeed(
   const posts: FeedPost[] = [];
   for (const row of recent.data) {
     const person = byId.get(row.user_id);
-    if (person && isMood(row.mood)) {
-      posts.push({ person, date: row.mood_date, mood: row.mood });
+    const feeling = feelingFromRow(row);
+    if (person && feeling) {
+      posts.push({ person, date: row.mood_date, feeling });
     }
   }
   return { posts, hasOlder: older.data.length > 0 };

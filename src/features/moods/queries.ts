@@ -1,11 +1,22 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { type MoodId, isMood } from "./moods";
+import { type Feeling, feelingColumns, toFeeling } from "./moods";
 
 // Database calls for moods, with a client signed in as the user so RLS
-// applies to every query. Reads filter by your id: once friends can see
-// moods you share (6.3), RLS alone would also return theirs.
+// applies to every query. Reads filter by your id: friends can see moods
+// you share (0008), so RLS alone would also return theirs.
 
-export type DayMood = { mood: MoodId | null; shared: boolean };
+export type DayMood = { feeling: Feeling | null; shared: boolean };
+
+type MoodRow = {
+  mood: string;
+  custom_label: string | null;
+  custom_emoji: string | null;
+};
+export const MOOD_COLUMNS = "mood, custom_label, custom_emoji";
+
+export function feelingFromRow(row: MoodRow): Feeling | null {
+  return toFeeling(row.mood, row.custom_label, row.custom_emoji);
+}
 
 export async function getMoodForDate(
   supabase: SupabaseClient,
@@ -14,14 +25,15 @@ export async function getMoodForDate(
 ): Promise<DayMood> {
   const { data, error } = await supabase
     .from("daily_moods")
-    .select("mood, shared")
+    .select(`${MOOD_COLUMNS}, shared`)
     .eq("user_id", userId)
     .eq("mood_date", date)
-    .maybeSingle<{ mood: string; shared: boolean }>();
+    .maybeSingle<MoodRow & { shared: boolean }>();
   if (error) throw error;
-  return data && isMood(data.mood)
-    ? { mood: data.mood, shared: data.shared }
-    : { mood: null, shared: false };
+  const feeling = data ? feelingFromRow(data) : null;
+  return feeling
+    ? { feeling, shared: data!.shared }
+    : { feeling: null, shared: false };
 }
 
 // Moods between two dates (inclusive), keyed by date.
@@ -30,18 +42,19 @@ export async function getMoodsBetween(
   userId: string,
   from: string,
   to: string,
-): Promise<Record<string, MoodId>> {
+): Promise<Record<string, Feeling>> {
   const { data, error } = await supabase
     .from("daily_moods")
-    .select("mood_date, mood")
+    .select(`mood_date, ${MOOD_COLUMNS}`)
     .eq("user_id", userId)
     .gte("mood_date", from)
     .lte("mood_date", to)
-    .returns<{ mood_date: string; mood: string }[]>();
+    .returns<(MoodRow & { mood_date: string })[]>();
   if (error) throw error;
-  const moods: Record<string, MoodId> = {};
+  const moods: Record<string, Feeling> = {};
   for (const row of data) {
-    if (isMood(row.mood)) moods[row.mood_date] = row.mood;
+    const feeling = feelingFromRow(row);
+    if (feeling) moods[row.mood_date] = feeling;
   }
   return moods;
 }
@@ -52,21 +65,24 @@ export async function setMood(
   supabase: SupabaseClient,
   userId: string,
   date: string,
-  mood: MoodId | null,
+  feeling: Feeling | null,
   shared = false,
 ): Promise<void> {
   const { error } =
-    mood === null
+    feeling === null
       ? await supabase
           .from("daily_moods")
           .delete()
           .eq("user_id", userId)
           .eq("mood_date", date)
-      : await supabase
-          .from("daily_moods")
-          .upsert(
-            { user_id: userId, mood_date: date, mood, shared },
-            { onConflict: "user_id,mood_date" },
-          );
+      : await supabase.from("daily_moods").upsert(
+          {
+            user_id: userId,
+            mood_date: date,
+            ...feelingColumns(feeling),
+            shared,
+          },
+          { onConflict: "user_id,mood_date" },
+        );
   if (error) throw error;
 }

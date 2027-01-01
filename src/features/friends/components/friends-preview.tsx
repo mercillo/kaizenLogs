@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Card, CardHeader } from "@/components/ui/card";
-import { MOODS } from "@/features/moods/moods";
+import { describeFeeling, feelingWord } from "@/features/moods/moods";
 import { feedDayLabel, feelsVerb, suggestCheckIn } from "../feed";
 import type { FeedPost } from "../queries";
 import { Streak } from "./streak";
@@ -43,8 +43,8 @@ export function FriendsPreview({
         </p>
       ) : (
         <ul className="flex flex-col">
-          {posts.map(({ person, date, mood }) => {
-            const info = MOODS.find((m) => m.id === mood)!;
+          {posts.map(({ person, date, feeling }) => {
+            const info = describeFeeling(feeling);
             return (
               <li
                 key={`${person.userId}:${date}`}
@@ -56,13 +56,13 @@ export function FriendsPreview({
                 <div className="min-w-0">
                   <p className="text-sm">
                     <span className="font-semibold">{person.displayName}</span>{" "}
-                    {feelsVerb(date, today)} {info.label.toLowerCase()}
+                    {feelsVerb(date, today)} {feelingWord(feeling)}
                     <Streak days={streaks.get(person.userId)} />
                   </p>
                   <p className="text-sm text-muted">
                     {feedDayLabel(date, today)}
                   </p>
-                  {suggestCheckIn(mood, date, today) && (
+                  {suggestCheckIn(feeling, date, today) && (
                     <p className="mt-1 text-sm text-muted">
                       Maybe check in on them?
                     </p>

@@ -40,7 +40,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Your journal:</strong> what you write in each section, your
-            goals, and the mood you pick each day, with their dates.
+            goals, and the mood you pick each day (from the list, or a short
+            word and emoji of your own), with their dates.
           </li>
           <li>
             <strong>Your settings:</strong> your time zone, which sections you
@@ -70,7 +71,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Your friends</strong>, once you&apos;ve both accepted, see
-            your display name, your username, the moods you choose to share, and
+            your display name, your username, the moods you choose to share
+            (including the word and emoji, if it&apos;s one of your own), and
             your streak (how many days in a row you&apos;ve journaled or picked
             a mood, from 2 days up; you can turn this off in Settings). Never
             what you write, which days you wrote, or your unshared moods.

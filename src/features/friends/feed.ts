@@ -1,7 +1,7 @@
 // Small rules for the friends feed, kept apart from the page so they can be
 // tested. Dates are YYYY-MM-DD; "today" is the viewer's.
 import { shiftDate } from "@/features/entries/dates";
-import type { MoodId } from "@/features/moods/moods";
+import type { Feeling, MoodId } from "@/features/moods/moods";
 
 // The feed starts with a week; each "Show older" adds one, up to 12 weeks.
 export const FEED_DAYS_PER_PAGE = 7;
@@ -45,16 +45,27 @@ export function feelsVerb(date: string, today: string): "feels" | "felt" {
   return date >= today ? "feels" : "felt";
 }
 
-const HARD_MOODS: readonly MoodId[] = ["stressed", "anxious", "sad", "angry"];
+const HARD_MOODS: readonly MoodId[] = [
+  "stressed",
+  "anxious",
+  "sad",
+  "angry",
+  "sick",
+];
 
 // Suggest checking in only for a hard mood that's recent: today or yesterday.
-// Older ones have passed; a nudge then would feel odd.
+// Older ones have passed; a nudge then would feel odd. A custom feeling
+// never suggests it: the app can't tell what the word means.
 export function suggestCheckIn(
-  mood: MoodId,
+  feeling: Feeling,
   date: string,
   today: string,
 ): boolean {
-  return HARD_MOODS.includes(mood) && date >= shiftDate(today, -1);
+  return (
+    feeling.mood !== "custom" &&
+    HARD_MOODS.includes(feeling.mood) &&
+    date >= shiftDate(today, -1)
+  );
 }
 
 // Streaks show from 2 days up (friend_streaks() already filters; this keeps

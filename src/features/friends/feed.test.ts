@@ -37,11 +37,22 @@ describe("feelsVerb", () => {
 
 describe("suggestCheckIn", () => {
   it("only for hard moods from today or yesterday", () => {
-    expect(suggestCheckIn("sad", TODAY, TODAY)).toBe(true);
-    expect(suggestCheckIn("anxious", "2026-12-29", TODAY)).toBe(true);
-    expect(suggestCheckIn("angry", "2026-12-28", TODAY)).toBe(false);
-    expect(suggestCheckIn("happy", TODAY, TODAY)).toBe(false);
-    expect(suggestCheckIn("tired", TODAY, TODAY)).toBe(false);
+    expect(suggestCheckIn({ mood: "sad" }, TODAY, TODAY)).toBe(true);
+    expect(suggestCheckIn({ mood: "anxious" }, "2026-12-29", TODAY)).toBe(true);
+    expect(suggestCheckIn({ mood: "angry" }, "2026-12-28", TODAY)).toBe(false);
+    expect(suggestCheckIn({ mood: "happy" }, TODAY, TODAY)).toBe(false);
+    expect(suggestCheckIn({ mood: "tired" }, TODAY, TODAY)).toBe(false);
+  });
+
+  it("for a sick friend, but never for a custom feeling", () => {
+    expect(suggestCheckIn({ mood: "sick" }, TODAY, TODAY)).toBe(true);
+    expect(
+      suggestCheckIn(
+        { mood: "custom", label: "awful", emoji: "😩" },
+        TODAY,
+        TODAY,
+      ),
+    ).toBe(false);
   });
 });
 

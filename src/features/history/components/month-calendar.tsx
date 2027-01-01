@@ -1,13 +1,17 @@
 import Link from "next/link";
 import { calendarWeeks, formatEntryDate } from "@/features/entries/dates";
-import { MOODS, type MoodId } from "@/features/moods/moods";
+import {
+  type Feeling,
+  describeFeeling,
+  feelingWord,
+} from "@/features/moods/moods";
 
 type Props = {
   month: string;
   today: string;
   startDate: string;
   written: Set<string>;
-  moods: Record<string, MoodId>;
+  moods: Record<string, Feeling>;
 };
 
 const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
@@ -65,10 +69,10 @@ function Day({
   isToday: boolean;
   canOpen: boolean;
   isWritten: boolean;
-  mood: MoodId | undefined;
+  mood: Feeling | undefined;
 }) {
   const number = Number(date.slice(8));
-  const emoji = MOODS.find((m) => m.id === mood)?.emoji;
+  const emoji = mood ? describeFeeling(mood).emoji : undefined;
   const base =
     "flex aspect-square flex-col items-center justify-center gap-0.5 rounded-xl text-sm";
 
@@ -80,7 +84,7 @@ function Day({
     formatEntryDate(date),
     isToday && "today",
     isWritten ? "written" : "nothing written",
-    mood && `feeling ${mood}`,
+    mood && `feeling ${feelingWord(mood)}`,
   ]
     .filter(Boolean)
     .join(", ");
