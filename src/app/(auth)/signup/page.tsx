@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { signInWithGoogle } from "@/features/auth/actions";
+import { GoogleButton } from "@/features/auth/components/google-button";
+import { OrDivider } from "@/features/auth/components/or-divider";
 import { SignUpForm } from "@/features/auth/components/sign-up-form";
 import { Logo } from "@/features/navigation/logo";
 
@@ -16,7 +19,15 @@ export default function SignUpPage() {
         <p className="text-muted">Start your daily journal.</p>
       </header>
 
-      <SignUpForm />
+      <div className="flex flex-col gap-6">
+        {/* Google has no separate sign-up: the first sign-in creates the
+            account, and the welcome screen sets it up. */}
+        <form action={signInWithGoogle}>
+          <GoogleButton label="Sign up with Google" />
+        </form>
+        <OrDivider />
+        <SignUpForm />
+      </div>
 
       <p className="text-center text-sm text-muted">
         Already have an account?{" "}

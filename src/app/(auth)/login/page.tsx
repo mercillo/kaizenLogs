@@ -5,6 +5,7 @@ import { Alert } from "@/components/ui/alert";
 import { signInWithGoogle } from "@/features/auth/actions";
 import { EmailSignInForm } from "@/features/auth/components/email-sign-in-form";
 import { GoogleButton } from "@/features/auth/components/google-button";
+import { OrDivider } from "@/features/auth/components/or-divider";
 import { Logo } from "@/features/navigation/logo";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -72,14 +73,7 @@ async function SignInOptions({
         <GoogleButton />
       </form>
 
-      <div
-        className="flex items-center gap-3 text-sm text-muted"
-        aria-hidden="true"
-      >
-        <span className="h-px flex-1 bg-line" />
-        or
-        <span className="h-px flex-1 bg-line" />
-      </div>
+      <OrDivider />
 
       <EmailSignInForm next={nextPath} />
     </div>

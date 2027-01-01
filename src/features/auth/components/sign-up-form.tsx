@@ -52,7 +52,7 @@ export function SignUpForm() {
         error={errors?.password}
       />
       <Button type="submit" disabled={pending} className="w-full">
-        {pending ? "Creating account…" : "Create account"}
+        {pending ? "Creating account…" : "Sign up with email"}
       </Button>
     </form>
   );

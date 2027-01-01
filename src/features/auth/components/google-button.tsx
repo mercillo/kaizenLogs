@@ -1,11 +1,16 @@
 import { Button } from "@/components/ui/button";
 
-// Submits the sign-in form it sits in.
-export function GoogleButton() {
+// Submits the sign-in form it sits in. Sign-in and sign-up use the same
+// Google flow: the first sign-in creates the account.
+export function GoogleButton({
+  label = "Continue with Google",
+}: {
+  label?: string;
+}) {
   return (
     <Button type="submit" variant="secondary" className="w-full">
       <GoogleLogo />
-      Continue with Google
+      {label}
     </Button>
   );
 }
