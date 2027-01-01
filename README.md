@@ -4,7 +4,7 @@ A small daily journal for gratitude and reflection, designed for phones first. C
 
 **Status:** in progress. Working now: sign-in with Google or email, the daily journal with autosave, reflection prompts, quote of the day and mood, a history calendar with streaks, looking back, and yearly, quarterly and monthly goals. Next: connections and a mood feed, then launch. See the [plan](docs/PLAN.md), [build steps](docs/EXECUTION.md) and [architecture and trade-offs](docs/ARCHITECTURE.md).
 
-**Live site:** https://kaizen-logs.vercel.app
+**Live site:** https://kaizenlogs.com
 
 ## Stack
 

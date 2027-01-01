@@ -116,6 +116,14 @@ export default function Home() {
                 times better. KaizenLogs helps you take that small step every
                 day, and see it add up.
               </p>
+              <p className="border-t border-accent-ink/25 pt-3 text-sm font-medium opacity-90">
+                Inspired by books like{" "}
+                <cite className="font-bold not-italic">Atomic Habits</cite>,{" "}
+                <cite className="font-bold not-italic">
+                  Chop Wood Carry Water
+                </cite>{" "}
+                and other books on small, steady growth.
+              </p>
             </div>
           </div>
         </section>
