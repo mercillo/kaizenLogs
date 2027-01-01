@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { GrowingTextarea } from "@/components/ui/growing-textarea";
 import { Icon } from "@/features/navigation/icons";
 import type { ChecklistData, ChecklistItem, checklist } from "./checklist";
 import { fieldStyles } from "./field-styles";
@@ -44,9 +45,9 @@ export function ChecklistEditor({
   return (
     <div role="group" aria-labelledby={labelId} className="flex flex-col gap-3">
       {rows.map((row, i) => (
-        <div key={i} className="flex items-center gap-3">
+        <div key={i} className="flex items-start gap-3">
           {/* A round check: the real checkbox, restyled, with a tick on top. */}
-          <span className="relative grid size-6 shrink-0 place-items-center">
+          <span className="relative mt-3.5 grid size-6 shrink-0 place-items-center">
             <input
               type="checkbox"
               aria-label={`Done: item ${i + 1}`}
@@ -63,12 +64,13 @@ export function ChecklistEditor({
               className="pointer-events-none absolute hidden text-accent-ink peer-checked:block"
             />
           </span>
-          <input
+          <GrowingTextarea
+            singleLine
             aria-label={`${definition.label}, item ${i + 1}`}
             value={row.text}
             maxLength={definition.maxLength}
             onChange={(event) => updateRow(i, { text: event.target.value })}
-            className={`h-12 ${fieldStyles} ${row.done ? "text-muted line-through" : ""}`}
+            className={`${fieldStyles} py-3 leading-6 ${row.done ? "text-muted line-through" : ""}`}
           />
         </div>
       ))}

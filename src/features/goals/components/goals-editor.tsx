@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { GrowingTextarea } from "@/components/ui/growing-textarea";
 import { fieldStyles } from "@/features/entries/modules/kinds/field-styles";
 import {
   GOAL_STATUSES,
@@ -58,13 +59,14 @@ export function GoalsEditor({
           const finished = goal.status === "done" || goal.status === "dropped";
           return (
             <li key={goal.id} className="flex flex-col gap-2">
-              <input
+              <GrowingTextarea
+                singleLine
                 aria-label={`Goal ${n}`}
                 value={goal.text}
                 maxLength={definition.maxLength}
                 placeholder="What do you want to achieve?"
                 onChange={(e) => patch(goal.id, { text: e.target.value })}
-                className={`h-12 ${fieldStyles} ${goal.status === "dropped" ? "text-muted line-through" : ""}`}
+                className={`${fieldStyles} py-3 leading-6 ${goal.status === "dropped" ? "text-muted line-through" : ""}`}
               />
               <div className="flex flex-wrap items-center gap-2">
                 <select

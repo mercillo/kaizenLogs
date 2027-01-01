@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { GrowingTextarea } from "@/components/ui/growing-textarea";
 import {
   differentPrompt,
   promptForDate,
@@ -60,7 +61,7 @@ export function PromptedEditor({
         </div>
       )}
 
-      <textarea
+      <GrowingTextarea
         aria-labelledby={value.prompt ? `${labelId} ${promptTextId}` : labelId}
         value={value.text}
         maxLength={definition.maxLength}
@@ -70,7 +71,7 @@ export function PromptedEditor({
           setValue(next);
           onChange(next);
         }}
-        className={`${fieldStyles} resize-y py-3`}
+        className={`${fieldStyles} py-3 leading-6`}
       />
 
       {/* An old answer written without a prompt keeps it that way. */}
